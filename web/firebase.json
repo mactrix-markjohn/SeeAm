@@ -1,0 +1,10 @@
+{
+  "apphosting": [
+    {
+      "backendId": "seeam",
+      "rootDir": "/",
+      "alwaysDeployFromSource": true,
+      "ignore": ["node_modules", ".git", ".next", "data", ".env*", "firebase-debug.log", "*.local", "scripts"]
+    }
+  ]
+}

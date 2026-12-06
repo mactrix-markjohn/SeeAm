@@ -1,0 +1,47 @@
+# Firebase App Hosting config for SeeAm (backend "seeam").
+runConfig:
+  cpu: 1
+  memoryMiB: 2048
+  concurrency: 20
+  minInstances: 0
+  maxInstances: 3
+
+env:
+  - variable: FIRESTORE_DATABASE
+    value: seeam
+  - variable: STORAGE_BUCKET
+    value: mactrix-xr-space.firebasestorage.app
+  - variable: STORAGE_PREFIX
+    value: seeam
+  - variable: TRIPO_MODEL
+    value: v3.1-20260211
+  - variable: TRIPO_FACE_LIMIT
+    value: "20000"
+  # Model for new listings (see src/lib/variants.ts). Falls back to Tripo H3.1 without FAL_KEY.
+  - variable: DEFAULT_VARIANT
+    value: rodin
+  - variable: TRIPO_TEXTURE_VERSION
+    value: v3.5-20260815
+  - variable: TRIPO_DELIGHT
+    value: "1"
+  - variable: TRIPO_FRONT_AXIS
+    value: "+x"
+  # Test mode: demo login without SMS. Set to "0" before real vendors use it.
+  - variable: DEMO_MODE
+    value: "1"
+  - variable: OTP_PROVIDER
+    value: console
+  - variable: PAYMENTS_PROVIDER
+    value: dev
+  - variable: DAILY_GENERATION_CAP
+    value: "10"
+  - variable: SESSION_SECRET
+    secret: seeam-session-secret
+  - variable: TRIPO_API_KEY
+    secret: seeam-tripo-api-key
+  - variable: CRON_SECRET
+    secret: seeam-cron-secret
+  - variable: FAL_KEY
+    secret: seeam-fal-api-key
+  - variable: REMOVE_BACKGROUND
+    value: "1"
