@@ -52,6 +52,7 @@ Three kinds of user share the platform. Vendors create listings, shoppers view t
 | --- | --- | --- |
 | Vendor | Owner or staff of a small or medium Nigerian business selling physical goods (furniture, bags, shoes, décor). Sells mainly through WhatsApp, Instagram and a physical shop. Uses a mid-range Android phone. | Simple photo guidance, a model they trust, a link they can paste into WhatsApp, low per-listing cost |
 | Shopper | A customer in Nigeria browsing on a phone, often on mobile data. Opens links from WhatsApp chats, status updates or Instagram. | Fast load, the product at true size in their room, an easy way to message the seller |
+| Shopper with an account (future) | A shopper who signs up to browse storefronts, save products and message vendors inside SeeAm (module 9) | Discovery across vendors, saved items, a reliable way to reach and hear back from sellers |
 | Admin (operations) | The platform team | A review queue to approve, reject or request reshoots; credit and payment tracking; vendor support tools |
 
 ## Core user flow
@@ -62,7 +63,7 @@ A listing goes live only after it has been rescaled to the vendor's measurements
 
 ## Functional requirements
 
-Requirements are grouped into eight modules. P0 means it must ship in the MVP, P1 means it should ship in the MVP if time allows, and P2 means later.
+Requirements are grouped into nine modules (module 9 is planned for after the MVP). P0 means it must ship in the MVP, P1 means it should ship in the MVP if time allows, and P2 means later.
 
 ### 1. Vendor accounts
 
@@ -150,6 +151,24 @@ Requirements are grouped into eight modules. P0 means it must ship in the MVP, P
 | AN-2 | Vendor dashboard showing these numbers over the last 7 and 30 days | P1 |
 | AN-3 | Admin view of totals across vendors and Tripo cost per listing | P1 |
 
+### 9. Shopper accounts and marketplace (future)
+
+Later, SeeAm grows from share links into a place where shoppers come to browse. Anyone can sign up as a shopper, discover vendors and their storefronts, view products in 3D and AR, and contact the vendor from inside SeeAm. Vendor accounts, listings and the model pipeline stay the same. Sales still happen between shopper and vendor; checkout remains out of scope.
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| MK-1 | Shopper sign-up and login (phone code, same flow as vendors). Browsing stays possible without an account | P2 |
+| MK-2 | Marketplace home: browse and search live products and storefronts by category, city/area and price | P2 |
+| MK-3 | Public vendor storefronts linked from the marketplace (builds on SP-6), with business details and all live products | P2 |
+| MK-4 | In-platform messaging: shopper sends an enquiry about a product; vendor replies from the dashboard; WhatsApp stays available as an alternative | P2 |
+| MK-5 | Notifications to the vendor for new messages (SMS or WhatsApp) and to the shopper for replies | P2 |
+| MK-6 | Shoppers save products and follow vendors | P2 |
+| MK-7 | Vendor controls: opt in to marketplace listing, set business hours, block or report abusive shoppers | P2 |
+| MK-8 | Moderation and safety: report a listing or message, admin review, rate limits on messages to prevent spam | P2 |
+| MK-9 | Analytics: marketplace views, enquiries and reply times per vendor (extends AN-1) | P2 |
+
+**Open points:** whether to charge vendors for marketplace placement, how to rank listings, and how shopper data is handled under the Nigeria Data Protection Act 2023 (shoppers become identifiable once they have accounts and send messages).
+
 ## Technical architecture
 
 The platform is a web app with an async job pipeline. Tripo creates the raw model, an optimisation worker makes it true-to-size and light, and a CDN serves the result to a Model Viewer page. The stack below is a recommendation; the development team can swap like for like.
@@ -176,6 +195,7 @@ The platform is a web app with an async job pipeline. Tripo creates the raw mode
 - **Model job**: id, product id, Tripo task id, status, raw GLB URL, optimised GLB URL, USDZ URL, poster URL, file size, face count, credit cost, error
 - **Payment**: id, vendor id, provider, reference, amount (₦), credits added, status
 - **Event**: product id, type (view, 3D interaction, AR launch, WhatsApp tap), timestamp, device type
+- *Later (module 9):* **Shopper** (id, phone, name, city), **Conversation** (shopper id, vendor id, product id), **Message** (conversation id, sender, body, read at), **Saved item** (shopper id, product id)
 
 **Generation job steps**
 
@@ -239,7 +259,7 @@ The MVP is every P0 requirement above, piloted with 10–20 vendors in one city 
 | 4. Admin and payments | 2 | Review queue, Flutterwave credit purchases, refunds, basic analytics | Vendor pays, listing is reviewed and goes live |
 | 5. Pilot | 4–6 | Onboard 10–20 vendors, measure the success metrics, fix issues | Metrics reviewed; go or no-go for public launch |
 
-**After the MVP:** storefront pages, QR codes, bundles, embed code, monthly plans, then the virtual try-on phase.
+**After the MVP:** storefront pages, QR codes, bundles, embed code, monthly plans, then the shopper marketplace with in-platform messaging (module 9) and the virtual try-on phase.
 
 ## Risks and open questions
 
