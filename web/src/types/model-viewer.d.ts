@@ -12,11 +12,16 @@ type ModelViewerAttributes = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTML
   "camera-controls"?: boolean;
   "touch-action"?: string;
   "shadow-intensity"?: string;
+  "shadow-softness"?: string;
+  "min-camera-orbit"?: string;
+  "max-camera-orbit"?: string;
   "environment-image"?: string;
   exposure?: string;
+  "tone-mapping"?: string;
   loading?: "auto" | "lazy" | "eager";
   reveal?: "auto" | "manual";
   "camera-orbit"?: string;
+  "field-of-view"?: string;
   "interaction-prompt"?: string;
 };
 

@@ -264,7 +264,7 @@ async function finish(jobId: string) {
     let posterKey: string | null = null;
     if (previewKey) {
       const { poster, og } = await makePosters(await storage.get(previewKey));
-      posterKey = await storage.put(`${base}/poster-${v}.jpg`, poster);
+      posterKey = await storage.put(`${base}/poster-${v}.webp`, poster);
       await storage.put(`${base}/og-${v}.jpg`, og);
     } else {
       result.flags.push("no_poster");

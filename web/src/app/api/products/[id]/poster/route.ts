@@ -21,7 +21,7 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/products
   const { poster, og } = await makePosters(buf);
   const base = `models/${product.vendor_id}/${product.id}/${job.id}`;
   const v = Date.now().toString(36);
-  const posterKey = await storage.put(`${base}/poster-${v}.jpg`, poster);
+  const posterKey = await storage.put(`${base}/poster-${v}.webp`, poster);
   await storage.put(`${base}/og-${v}.jpg`, og);
   await col.jobs().doc(job.id).update({ poster_path: posterKey, poster_rendered: 1, updated_at: nowIso() });
   return Response.json({ ok: true });

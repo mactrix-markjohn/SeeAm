@@ -1,56 +1,89 @@
 "use client";
 
-import { useActionState } from "react";
-import { confirmCode, demoLogin, requestCode, type LoginState } from "./actions";
+import { Logo } from "@/components/Logo";
+import { demoLogin } from "./actions";
 
+/**
+ * Sign-in screen. The real sign-in method is still to be chosen; until then the only
+ * way in is the demo shop. No phone-number login: the owner ruled it out.
+ */
 export function LoginForm({ demo }: { demo: boolean }) {
-  const [phoneState, sendAction, sending] = useActionState<LoginState, FormData>(requestCode, {
-    step: "phone",
-  });
-  const [codeState, verifyAction, verifying] = useActionState<LoginState, FormData>(confirmCode, {
-    step: "code",
-  });
-  const onCodeStep = phoneState.step === "code";
-  const phone = phoneState.phone;
-
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-10">
-      <h1 className="text-2xl font-bold">Log in to SeeAm</h1>
-      {demo && (
-        <form action={demoLogin} className="card mt-6 space-y-3 border-brand/40 bg-brand-soft p-4">
-          <p className="text-sm">
-            <span className="font-semibold">Test mode.</span> Skip the SMS code and log in as a demo shop with free test credits.
-            The demo account can also approve listings as admin.
-          </p>
-          <button className="btn-primary w-full">Continue as demo vendor</button>
-        </form>
-      )}
-      <p className="hint mt-1">We’ll send a 6-digit code to your phone. New here? This creates your account.</p>
+    <div className="min-h-full lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="relative overflow-clip">
+        <div
+          className="spot -top-48 h-[560px] w-[760px] lg:hidden"
+          aria-hidden="true"
+        />
+        <header className="relative mx-auto flex max-w-6xl items-center px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-2 sm:px-6">
+          <Logo size={24} />
+        </header>
+        <main className="relative mx-auto w-full max-w-[420px] px-5 pt-10 pb-14 sm:pt-16 lg:pt-[14vh]">
+          <h1 className="cond text-[52px]">Log in</h1>
+          {demo ? (
+            <>
+              <p className="mt-3 text-[16px] text-ink-2">
+                SeeAm is in test mode. Enter as the demo shop to try everything:
+                it has free test credits and can approve listings as admin.
+              </p>
+              <form action={demoLogin} className="mt-8">
+                <button className="btn-brass w-full">
+                  Continue as the demo shop
+                </button>
+              </form>
+            </>
+          ) : (
+            <p className="mt-3 text-[16px] text-ink-2">
+              Seller accounts open soon.
+            </p>
+          )}
+        </main>
+      </div>
 
-      {!onCodeStep ? (
-        <form action={sendAction} className="mt-6 space-y-4">
-          <div>
-            <label className="label" htmlFor="phone">Phone number</label>
-            <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" className="input" required />
+      {/* Desktop: the showroom beside the form, so signing in still feels like the product. */}
+      <aside
+        className="stage-floor relative hidden overflow-clip border-l border-line lg:flex lg:flex-col lg:justify-between lg:p-14"
+        aria-hidden="true"
+      >
+        <div className="spot top-[18%] h-[640px] w-[900px]" />
+        <p className="cond relative max-w-[12ch] text-[64px] xl:text-[76px]">
+          Every product at its real size.
+        </p>
+        <div className="relative mx-auto w-[min(440px,80%)]">
+          <div className="rule mx-auto w-[80%]">
+            <span>100.9 cm wide</span>
           </div>
-          {phoneState.error && <p className="text-sm text-danger">{phoneState.error}</p>}
-          <button className="btn-primary w-full" disabled={sending}>
-            {sending ? "Sending…" : "Send code"}
-          </button>
-        </form>
-      ) : (
-        <form action={verifyAction} className="mt-6 space-y-4">
-          <input type="hidden" name="phone" value={phone} />
-          <div>
-            <label className="label" htmlFor="code">Code sent to {phone}</label>
-            <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} className="input text-center text-2xl tracking-[0.4em]" required autoFocus />
-          </div>
-          {codeState.error && <p className="text-sm text-danger">{codeState.error}</p>}
-          <button className="btn-primary w-full" disabled={verifying}>
-            {verifying ? "Checking…" : "Log in"}
-          </button>
-        </form>
-      )}
-    </main>
+          <span className="absolute inset-x-[12%] bottom-[2%] h-[12%] rounded-[50%] bg-black/70 blur-xl" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/home/chair.webp"
+            alt=""
+            className="relative mt-4 w-full brightness-[.92]"
+          />
+        </div>
+        <ul className="relative grid gap-3 text-[15.5px] text-ink-2">
+          {[
+            "Make a 3D listing from 2 to 4 phone photos",
+            "Buyers place it in their room from one link",
+            "They message you on WhatsApp, already sure it fits",
+          ].map((t) => (
+            <li key={t} className="flex gap-2.5">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                className="mt-[3px] shrink-0 text-brass"
+              >
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+              {t}
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </div>
   );
 }

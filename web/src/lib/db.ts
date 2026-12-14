@@ -85,7 +85,8 @@ export type Vendor = {
   created_at: string;
 };
 
-export type ProductStatus = "draft" | "processing" | "needs_review" | "live" | "rejected";
+/** "hidden": was live, taken offline by the vendor; the link shows an unavailable page until shown again. */
+export type ProductStatus = "draft" | "processing" | "needs_review" | "live" | "hidden" | "rejected";
 
 export type Product = {
   id: string;

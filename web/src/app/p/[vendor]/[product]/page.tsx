@@ -2,29 +2,42 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { baseUrl } from "@/lib/url";
-import { liveProductBySlugs, productUrl } from "@/lib/queries";
+import { liveProductBySlugs, productBySlugs, productUrl } from "@/lib/queries";
 import { storage } from "@/lib/storage";
-import { formatDims, formatNaira } from "@/lib/util";
-import { ProductViewer } from "@/components/ProductViewer";
+import { formatNaira } from "@/lib/util";
+import { ModelStage } from "@/components/ModelStage";
+import { Logo } from "@/components/Logo";
+import { ShopAvatar } from "@/components/ShopAvatar";
 import type { ScaleReport } from "@/lib/optimize";
-import { TrackView, WhatsAppButton } from "./ShopperActions";
+import { Unavailable } from "./Unavailable";
+import { RoomButton, ShareButton, TrackView, WhatsAppButton } from "./ShopperActions";
 
 type Props = PageProps<"/p/[vendor]/[product]">;
 
 function ogKey(posterPath: string | null) {
-  return posterPath ? posterPath.replace(/poster(-\w+)?\.jpg$/, "og$1.jpg") : null;
+  return posterPath ? posterPath.replace(/poster(-\w+)?\.(jpg|webp)$/, "og$1.jpg") : null;
 }
+
+/** The size the model really has in the room (matches the entered size unless the model was flagged). */
+function realSize(job: { scale_report: string | null }, p: { width_cm: number; height_cm: number; depth_cm: number }) {
+  const r = job.scale_report ? (JSON.parse(job.scale_report) as ScaleReport) : null;
+  const [w, h, d] = r?.finalSizeCm ?? [p.width_cm, p.height_cm, p.depth_cm];
+  return { w, h, d };
+}
+
+const n = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { vendor: vs, product: ps } = await params;
   const d = await liveProductBySlugs(vs, ps);
-  if (!d) return { title: "Product not found" };
+  if (!d) {
+    const any = await productBySlugs(vs, ps);
+    return any ? { title: `${any.product.name}, not available`, robots: { index: false } } : { title: "Product not found" };
+  }
   const { product, vendor, job } = d;
-  const price = product.price_ngn ? ` · ${formatNaira(product.price_ngn)}` : "";
-  const title = `${product.name}${price}`;
-  const description =
-    `See it in your room at real size (${formatDims(product.height_cm, product.width_cm, product.depth_cm)}). ` +
-    `From ${vendor.business_name}${vendor.city ? `, ${vendor.city}` : ""}.`;
+  const size = realSize(job ?? { scale_report: null }, product);
+  const title = product.price_ngn ? `${product.name}, ${formatNaira(product.price_ngn)}` : product.name;
+  const description = `See it in your own room at real size: ${n(size.w)} wide, ${n(size.d)} deep, ${n(size.h)} cm high. From ${vendor.business_name}${vendor.city ? `, ${vendor.city}` : ""}.`;
   const origin = await baseUrl();
   const og = storage.publicUrl(ogKey(job?.poster_path ?? null));
   const image = og ? `${origin}${og}` : null;
@@ -33,14 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: {
-      type: "website",
-      siteName: "SeeAm",
-      title,
-      description,
-      url,
-      images: image ? [{ url: image, width: 1200, height: 630, alt: product.name }] : [],
-    },
+    openGraph: { type: "website", siteName: "SeeAm", title, description, url, images: image ? [{ url: image, width: 1200, height: 630, alt: product.name }] : [] },
     twitter: { card: "summary_large_image", title, description, images: image ? [image] : [] },
   };
 }
@@ -48,68 +54,90 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ShopperProductPage({ params }: Props) {
   const { vendor: vs, product: ps } = await params;
   const d = await liveProductBySlugs(vs, ps);
-  if (!d || !d.job?.optimised_glb_path) notFound();
+  if (!d || !d.job?.optimised_glb_path) {
+    const any = await productBySlugs(vs, ps);
+    if (!any) notFound();
+    return <Unavailable vendor={any.vendor} product={any.product} />;
+  }
   const { product, vendor, job } = d;
   const url = `${await baseUrl()}${productUrl(vendor, product)}`;
-  // Show the size the model really has in AR (it matches the entered size unless the model was flagged).
-  const report = job.scale_report ? (JSON.parse(job.scale_report) as ScaleReport) : null;
-  const [arW, arH, arD] = report?.finalSizeCm ?? [product.width_cm, product.height_cm, product.depth_cm];
+  const size = realSize(job, product);
   const waNumber = (vendor.whatsapp ?? vendor.phone).replace(/[^\d]/g, "");
-  const waMessage = `Hello ${vendor.business_name}, I saw the ${product.name}${product.variant ? ` (${product.variant})` : ""} on SeeAm and I'm interested: ${url}`;
+  const waMessage = `Hello ${vendor.business_name}, I'm interested in the ${product.name}${product.variant ? ` (${product.variant})` : ""} I saw on SeeAm: ${url}`;
+
+  const logo = storage.publicUrl(vendor.logo_path);
+  const dims = [
+    ["Width", size.w],
+    ["Depth", size.d],
+    ["Height", size.h],
+  ] as const;
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-4 md:py-8">
+    <div className="relative min-h-full overflow-clip">
       <TrackView productId={product.id} />
-      <header className="mb-4 flex items-center gap-3">
-        {vendor.logo_path && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={storage.publicUrl(vendor.logo_path)!} alt="" className="h-10 w-10 rounded-full border border-line object-cover" />
-        )}
-        <div className="min-w-0">
-          <Link href={`/v/${vendor.slug}`} className="block truncate font-semibold hover:underline">{vendor.business_name}</Link>
-          {vendor.city && <p className="hint truncate">{vendor.city}</p>}
-        </div>
+      <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-2 sm:px-6">
+        <Link href={`/v/${vendor.slug}`} className="flex min-w-0 items-center gap-2.5 text-ink-2 no-underline hover:text-ink">
+          <ShopAvatar name={vendor.business_name ?? "Shop"} logo={logo} size={30} />
+          <span className="truncate text-[14.5px] font-medium">{vendor.business_name}</span>
+        </Link>
+        <Logo size={21} />
       </header>
 
-      <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
-        <ProductViewer
-          src={storage.publicUrl(job.optimised_glb_path)!}
-          poster={storage.publicUrl(job.poster_path)}
-          alt={`3D model of ${product.name}`}
-          modelBytes={job.file_size}
-          trackProductId={product.id}
-        />
+      <main className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-x-14 px-5 pb-14 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-6">
+        <div className="-mx-2 lg:sticky lg:top-6 lg:mx-0 lg:self-start">
+          <ModelStage
+            src={storage.publicUrl(job.optimised_glb_path)!}
+            poster={storage.publicUrl(job.poster_path)}
+            alt={`3D model of the ${product.name}`}
+            size={size}
+            modelBytes={job.file_size}
+            trackProductId={product.id}
+            showAR={false}
+          />
+        </div>
 
-        <section className="space-y-4">
-          <div>
-            <h1 className="text-2xl font-bold leading-tight">{product.name}</h1>
-            {product.variant && <p className="text-muted">{product.variant}</p>}
-            {product.price_ngn != null && <p className="mt-2 text-2xl font-bold">{formatNaira(product.price_ngn)}</p>}
+        <section className="relative pt-3 lg:pt-10">
+          <h1 className="cond text-[46px] sm:text-[60px]">{product.name}</h1>
+          {product.variant && <p className="mt-2 text-[17px] text-ink-2">{product.variant}</p>}
+          {product.price_ngn != null && <p className="mt-3 text-[22px] font-semibold text-brass">{formatNaira(product.price_ngn)}</p>}
+
+          <dl className="mt-5 grid grid-cols-3 border-y border-line">
+            {dims.map(([label, v], i) => (
+              <div key={label} className={`py-3 ${i ? "border-l border-line pl-4" : ""}`}>
+                <dd className="figure text-[32px]">
+                  {n(v)}
+                  <span className="ml-1 text-[14px] font-medium text-ink-3" style={{ fontStretch: "100%" }}>
+                    cm
+                  </span>
+                </dd>
+                <dt className="mt-1 text-[13px] text-ink-2">{label}</dt>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-[14.5px] text-ink-2">Measured by the seller. In your room it appears at exactly this size.</p>
+
+          <div className="mt-6 grid gap-2.5">
+            <RoomButton />
+            <WhatsAppButton productId={product.id} href={`https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`} />
           </div>
 
-          <div className="card p-4">
-            <p className="text-sm font-medium text-muted">Real size</p>
-            <dl className="mt-2 grid grid-cols-3 text-center">
-              {([["Height", arH], ["Width", arW], ["Depth", arD]] as const).map(([l, v]) => (
-                <div key={l}>
-                  <dt className="text-xs text-muted">{l}</dt>
-                  <dd className="text-lg font-semibold tabular-nums">{Math.round(v)} cm</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="hint mt-2 text-center">Shown at exactly this size in AR.</p>
+          {product.description && (
+            <p className="mt-7 max-w-[60ch] text-[16px] leading-[1.65] whitespace-pre-line text-ink-2">{product.description}</p>
+          )}
+
+          <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
+            <Link href={`/v/${vendor.slug}`} className="flex min-w-0 items-center gap-3 text-ink no-underline">
+              <ShopAvatar name={vendor.business_name ?? "Shop"} logo={logo} size={44} />
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{vendor.business_name}</span>
+                <span className="block truncate text-[14px] text-ink-3">{vendor.city ?? "See all their products"}</span>
+              </span>
+            </Link>
+            <ShareButton title={product.name} url={url} />
           </div>
-
-          {product.description && <p className="whitespace-pre-line text-[15px] leading-relaxed">{product.description}</p>}
-
-          <WhatsAppButton productId={product.id} href={`https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`} />
-          <p className="hint text-center">Sales and delivery are arranged directly with the seller.</p>
+          <p className="mt-4 text-[13.5px] text-ink-3">Payment and delivery are arranged directly with the seller.</p>
         </section>
-      </div>
-
-      <footer className="mt-10 border-t border-line py-5 text-center text-sm text-muted">
-        3D view by <Link href="/" className="font-medium text-brand">SeeAm</Link>
-      </footer>
-    </main>
+      </main>
+    </div>
   );
 }

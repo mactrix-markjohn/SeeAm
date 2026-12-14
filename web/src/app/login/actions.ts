@@ -34,7 +34,7 @@ export async function confirmCode(_: LoginState, form: FormData): Promise<LoginS
   }
   const vendor = await findOrCreateVendor(phone);
   await createSession(vendor.id);
-  redirect(vendor.business_name ? "/dashboard" : "/dashboard/profile");
+  redirect(vendor.business_name ? "/dashboard" : "/welcome");
 }
 
 const DEMO_PHONE = "+2340000000000";

@@ -21,58 +21,69 @@ export default async function CreditsPage({ searchParams }: PageProps<"/dashboar
   const payments = await vendorPayments(vendor.id);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Listing credits</h1>
-        <p className="hint mt-1">
-          One credit = one live 3D listing: generation, a free retry, review, hosting and the share link.
-        </p>
+    <div className="mx-auto max-w-3xl">
+      <h1 className="cond text-[46px] sm:text-[56px]">Listing credits</h1>
+      <p className="mt-3 max-w-[56ch] text-[15.5px] text-ink-2">
+        One credit is one live 3D listing: the model, a free remake, our check, hosting and the share link.
+      </p>
+
+      <div className="mt-6 grid gap-2.5">
+        {paid && <p className="rounded-[var(--r)] bg-ok-soft px-4 py-3 text-ok">Payment received. Your credits are added.</p>}
+        {failed && <p className="rounded-[var(--r)] bg-bad-soft px-4 py-3 text-bad">The payment didn’t go through. No money was taken.</p>}
+        {config.paymentsProvider === "dev" && (
+          <p className="rounded-[var(--r)] bg-warn-soft px-4 py-3 text-[14.5px] text-warn">Test mode: buying adds credits straight away, with no payment.</p>
+        )}
       </div>
 
-      {paid && <p className="rounded-xl bg-brand-soft p-3 text-brand">Payment received. Your credits have been added.</p>}
-      {failed && <p className="rounded-xl bg-[#fbeceb] p-3 text-danger">The payment didn’t go through. You haven’t been charged credits.</p>}
-      {config.paymentsProvider === "dev" && (
-        <p className="rounded-xl bg-warn-soft p-3 text-sm">Development mode: buying adds credits instantly with no payment.</p>
-      )}
-
-      <div className="card p-5">
-        <p className="hint">Balance</p>
-        <p className="text-3xl font-bold">{vendor.credit_balance} credit{vendor.credit_balance === 1 ? "" : "s"}</p>
+      <div className="mt-2 flex items-baseline gap-3 border-b border-line pb-5">
+        <p className="figure text-[84px] text-brass">{vendor.credit_balance}</p>
+        <p className="text-[17px] text-ink-2">{vendor.credit_balance === 1 ? "credit left" : "credits left"}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {BUNDLES.map((b) => (
-          <form key={b.credits} action={buy} className="card flex flex-col gap-3 p-5">
+      <h2 className="mt-8 text-[19px] font-semibold">Buy more</h2>
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+        {BUNDLES.map((b, i) => (
+          <form key={b.credits} action={buy} className={`panel flex flex-col p-5 ${i === 1 ? "border-brass/50" : ""}`}>
             <input type="hidden" name="credits" value={b.credits} />
-            <p className="text-lg font-semibold">{b.credits} listing{b.credits > 1 ? "s" : ""}</p>
-            <p className="text-2xl font-bold">{formatNaira(b.priceNgn)}</p>
-            <p className="hint">{formatNaira(Math.round(b.priceNgn / b.credits))} each</p>
-            <button className="btn-primary mt-auto">Buy</button>
+            <p className="text-[16px] font-semibold">
+              {b.credits} {b.credits > 1 ? "listings" : "listing"}
+            </p>
+            <p className="figure mt-3 text-[44px]">{formatNaira(b.priceNgn)}</p>
+            <p className="mt-1 text-[14px] text-ink-3">{formatNaira(Math.round(b.priceNgn / b.credits))} each</p>
+            <button className={`${i === 1 ? "btn-brass" : "btn-out"} mt-5`}>Buy</button>
           </form>
         ))}
       </div>
-      <p className="hint">Pay by card, bank transfer or USSD through Flutterwave.</p>
+      <p className="mt-3 text-[14px] text-ink-3">Pay by card, bank transfer or USSD through Flutterwave.</p>
 
       {payments.length > 0 && (
-        <div className="card overflow-x-auto p-5">
-          <h2 className="mb-3 font-semibold">Payment history</h2>
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted">
-              <tr><th className="pb-2 font-medium">Date</th><th className="pb-2 font-medium">Credits</th><th className="pb-2 font-medium">Amount</th><th className="pb-2 font-medium">Status</th><th className="pb-2 font-medium">Reference</th></tr>
-            </thead>
-            <tbody>
-              {payments.map((p) => (
-                <tr key={p.reference} className="border-t border-line">
-                  <td className="py-2">{p.created_at.slice(0, 10)}</td>
-                  <td className="py-2">{p.credits}</td>
-                  <td className="py-2">{formatNaira(p.amount_ngn)}</td>
-                  <td className="py-2 capitalize">{p.status}</td>
-                  <td className="py-2 font-mono text-xs">{p.reference}</td>
+        <section className="mt-10">
+          <h2 className="text-[19px] font-semibold">Payment history</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-[14.5px]">
+              <thead className="text-left text-[13px] text-ink-3">
+                <tr>
+                  <th className="pb-2 font-medium">Date</th>
+                  <th className="pb-2 font-medium">Credits</th>
+                  <th className="pb-2 font-medium">Amount</th>
+                  <th className="pb-2 font-medium">Status</th>
+                  <th className="pb-2 font-medium">Reference</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={p.reference} className="border-t border-line">
+                    <td className="py-2.5">{p.created_at.slice(0, 10)}</td>
+                    <td className="py-2.5">{p.credits}</td>
+                    <td className="py-2.5">{formatNaira(p.amount_ngn)}</td>
+                    <td className="py-2.5 capitalize">{p.status}</td>
+                    <td className="py-2.5 font-mono text-[12.5px] text-ink-3">{p.reference}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </div>
   );

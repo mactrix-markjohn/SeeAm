@@ -220,23 +220,25 @@ export async function optimiseModel(raw: Uint8Array, dims: Dimensions, turnDeg =
   };
 }
 
-/** GN-6: square poster for the viewer, and a 1200×630 card for WhatsApp/Open Graph. */
+/**
+ * GN-6: a square poster with a transparent background (the product page lays
+ * it on its own spotlit floor), and a 1200x630 card for WhatsApp/Open Graph on
+ * the showroom floor colour with a soft spotlight.
+ */
 export async function makePosters(preview: Buffer): Promise<{ poster: Buffer; og: Buffer }> {
-  const bg = { r: 245, g: 243, b: 238, alpha: 1 };
+  const clear = { r: 0, g: 0, b: 0, alpha: 0 };
   const poster = await sharp(preview)
-    .flatten({ background: bg })
-    .resize(1024, 1024, { fit: "contain", background: bg })
-    .jpeg({ quality: 80, mozjpeg: true })
+    .ensureAlpha()
+    .resize(1024, 1024, { fit: "contain", background: clear })
+    .webp({ quality: 82, alphaQuality: 90 })
     .toBuffer();
-  const inner = await sharp(preview)
-    .flatten({ background: bg })
-    .resize(600, 600, { fit: "contain", background: bg })
-    .toBuffer();
-  const og = await sharp({
-    create: { width: 1200, height: 630, channels: 3, background: bg },
-  })
-    .composite([{ input: inner, top: 15, left: 300 }])
-    .jpeg({ quality: 80, mozjpeg: true })
+  const inner = await sharp(preview).ensureAlpha().resize(620, 560, { fit: "contain", background: clear }).png().toBuffer();
+  const spot = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><defs><radialGradient id="g" cx="50%" cy="58%" r="55%"><stop offset="0" stop-color="#fff0d2" stop-opacity=".16"/><stop offset=".6" stop-color="#fff0d2" stop-opacity=".05"/><stop offset="1" stop-color="#fff0d2" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="630" fill="#121317"/><rect width="1200" height="630" fill="url(#g)"/></svg>`,
+  );
+  const og = await sharp(spot)
+    .composite([{ input: inner, top: 45, left: 290 }])
+    .jpeg({ quality: 82, mozjpeg: true })
     .toBuffer();
   return { poster, og };
 }

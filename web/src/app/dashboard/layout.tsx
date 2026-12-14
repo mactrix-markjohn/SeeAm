@@ -2,33 +2,38 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentVendor } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
-import { logout } from "../login/actions";
+import { ShopAvatar } from "@/components/ShopAvatar";
+import { storage } from "@/lib/storage";
+import { DashNav } from "./DashNav";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const vendor = await currentVendor();
   if (!vendor) redirect("/login");
+  // New vendors set up their shop before anything else.
+  if (!vendor.business_name) redirect("/welcome");
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 border-b border-line bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
-          <Logo compact />
-          <nav className="-mr-2 flex items-center overflow-x-auto text-sm font-medium">
-            <Link href="/dashboard" className="rounded-lg px-2.5 py-2 hover:bg-line/50">Products</Link>
-            <Link href="/dashboard/credits" className="rounded-lg px-2.5 py-2 hover:bg-line/50">
-              Credits <span className="ml-1 rounded-full bg-brand-soft px-2 py-0.5 text-brand">{vendor.credit_balance}</span>
-            </Link>
-            <Link href="/dashboard/profile" className="hidden rounded-lg px-2.5 py-2 hover:bg-line/50 sm:block">Profile</Link>
-            {vendor.is_admin ? (
-              <Link href="/admin" className="rounded-lg px-2.5 py-2 hover:bg-line/50">Admin</Link>
-            ) : null}
-            <form action={logout}>
-              <button className="rounded-lg px-2.5 py-2 text-muted hover:bg-line/50">Log out</button>
-            </form>
-          </nav>
+    <div className="min-h-full">
+      <header className="sticky top-0 z-20 bg-floor/92 backdrop-blur-md">
+        <div className="mx-auto max-w-5xl px-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
+          <div className="flex items-center justify-between gap-3 pb-1.5">
+            <Logo href="/dashboard" size={22} />
+            <div className="flex items-center gap-3">
+              <ThemeToggle className="-mr-1" />
+              <Link href="/dashboard/credits" className="tag min-h-9 border border-line-strong px-3 text-[14px] text-ink no-underline hover:border-brass">
+                <span className="figure text-[19px] text-brass">{vendor.credit_balance}</span>
+                {vendor.credit_balance === 1 ? "credit" : "credits"}
+              </Link>
+              <Link href="/dashboard/profile" aria-label="Shop profile" className="rounded-full">
+                <ShopAvatar name={vendor.business_name ?? "My shop"} logo={storage.publicUrl(vendor.logo_path)} size={36} />
+              </Link>
+            </div>
+          </div>
+          <DashNav admin={!!vendor.is_admin} />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl px-5 pt-6 pb-16 sm:px-6">{children}</main>
     </div>
   );
 }

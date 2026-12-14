@@ -5,5 +5,6 @@ export const STATUS_LABEL: Record<ProductStatus, string> = {
   processing: "Processing",
   needs_review: "Needs review",
   live: "Live",
+  hidden: "Hidden",
   rejected: "Rejected",
 };

@@ -7,16 +7,19 @@ import { config } from "@/lib/config";
 import { baseUrl } from "@/lib/url";
 import { productDetail, productStats, productUrl } from "@/lib/queries";
 import { storage } from "@/lib/storage";
-import { formatDims, formatNaira } from "@/lib/util";
+import { formatNaira } from "@/lib/util";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PhotoStrip } from "@/components/PhotoStrip";
-import { ProductViewer } from "@/components/ProductViewer";
+import { ModelStage } from "@/components/ModelStage";
 import type { ScaleReport } from "@/lib/optimize";
-import { ActionButton, AutoRefresh, DeleteButton, ShareBox } from "./ProductActions";
+import { ActionButton, AutoRefresh, DeleteButton, ShareBox, VisibilityButton } from "./ProductActions";
 
-export default async function ProductPage({ params }: PageProps<"/dashboard/products/[id]">) {
+const n = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+
+export default async function ProductPage({ params, searchParams }: PageProps<"/dashboard/products/[id]">) {
   const vendor = (await currentVendor())!;
   const { id } = await params;
+  const saved = (await searchParams).saved;
   const detail = await productDetail(id);
   if (!detail || (detail.product.vendor_id !== vendor.id && !vendor.is_admin)) notFound();
   const { product, photos, job } = detail;
@@ -27,169 +30,280 @@ export default async function ProductPage({ params }: PageProps<"/dashboard/prod
   const freeRegenLeft = Math.max(0, config.freeRegenerations - product.regenerations_used);
   const shareUrl = vendor.slug ? `${await baseUrl()}${productUrl(vendor, product)}` : null;
   const [stats7, stats30] = await Promise.all([productStats(product.id, 7), productStats(product.id, 30)]);
+  const [w, h, d] = report?.finalSizeCm ?? [product.width_cm, product.height_cm, product.depth_cm];
+  const remakeHref = `/dashboard/products/${product.id}/photos`;
+  const reshoot = product.status === "draft" && product.credit_state === "reserved";
 
   return (
-    <div className="space-y-6">
+    <div>
       {product.status === "processing" && <AutoRefresh productId={product.id} />}
-      <Link href="/dashboard" className="hint hover:underline">← All products</Link>
-
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{product.name}{product.variant ? ` · ${product.variant}` : ""}</h1>
-          <p className="hint">
-            {categoryById(product.category).label} · {formatDims(product.height_cm, product.width_cm, product.depth_cm)}
-            {product.price_ngn ? ` · ${formatNaira(product.price_ngn)}` : ""}
-          </p>
-        </div>
-        <StatusBadge status={product.status} />
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/dashboard" className="btn-quiet -ml-3 min-h-10">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+          All products
+        </Link>
+        {product.status !== "processing" && (
+          <Link href={`/dashboard/products/${product.id}/edit`} className="btn-quiet -mr-3 min-h-10">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+            </svg>
+            Edit details
+          </Link>
+        )}
       </div>
-
-      {product.reject_reason && (
-        <div className="card border-danger/30 bg-[#fbeceb] p-4 text-sm">
-          <p className="font-semibold">Note from SeeAm</p>
-          <p className="whitespace-pre-line">{product.reject_reason}</p>
-        </div>
+      {saved && (
+        <p className="mt-2 rounded-[var(--r)] bg-ok-soft px-4 py-3 text-[14.5px] text-ok" role="status">
+          Changes saved.
+        </p>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
-        <div className="space-y-4">
+      <div className="mt-2 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="lg:sticky lg:top-36 lg:self-start">
           {product.status === "processing" && (
-            <div className="card flex aspect-square flex-col items-center justify-center gap-3 p-6 text-center">
-              <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-soft border-t-brand" />
-              <p className="font-semibold">
-                {job?.status === "optimising" ? "Making it true to size and light for phones…" : "Building your 3D model…"}
+            <div className="stage-floor relative flex aspect-square flex-col items-center justify-center overflow-clip rounded-[var(--r-panel)] border border-line p-8 text-center">
+              <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-line-strong border-t-brass" aria-hidden="true" />
+              <p className="cond mt-5 text-[30px]">
+                {job?.status === "optimising" ? "Setting it to real size" : "Building your 3D model"}
               </p>
               {job?.status === "generating" && (
-                <div className="h-2 w-48 overflow-hidden rounded-full bg-brand-soft" role="progressbar" aria-valuenow={job.progress ?? 0} aria-valuemin={0} aria-valuemax={100}>
-                  <div className="h-full bg-brand transition-all" style={{ width: `${Math.max(5, job.progress ?? 0)}%` }} />
+                <div
+                  className="mt-4 h-[3px] w-56 overflow-hidden rounded-full bg-line"
+                  role="progressbar"
+                  aria-label="Progress"
+                  aria-valuenow={job.progress ?? 0}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div className="h-full bg-brass-fill transition-[width] duration-700" style={{ width: `${Math.max(5, job.progress ?? 0)}%` }} />
                 </div>
               )}
-              <p className="hint">This usually takes 5–10 minutes. You can leave this page; we’ll keep working.</p>
+              <p className="mt-4 max-w-[34ch] text-[14.5px] text-ink-2">This usually takes 5 to 10 minutes. You can leave this page; we keep working.</p>
             </div>
           )}
           {modelUrl && product.status !== "processing" && (
-            <ProductViewer
+            <ModelStage
               src={modelUrl}
               poster={posterUrl}
               alt={product.name}
+              size={{ w, h, d }}
               modelBytes={job?.file_size}
               eager
               capturePosterUrl={job && !job.poster_rendered && job.status === "done" ? `/api/products/${product.id}/poster` : undefined}
+              className="overflow-clip rounded-[var(--r-panel)]"
             />
           )}
           {!modelUrl && product.status !== "processing" && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5">
               {ANGLES.map((a) => {
                 const p = photos.find((x) => x.angle === a.id);
                 return (
-                  <div key={a.id} className="space-y-1">
-                    <div className="aspect-[3/4] overflow-hidden rounded-xl bg-[#efece5]">
+                  <figure key={a.id}>
+                    <div className="aspect-[3/4] overflow-clip rounded-[var(--r-panel)] border border-line bg-raised">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {p && <img src={storage.publicUrl(p.storage_path)!} alt={a.label} className="h-full w-full object-cover" />}
                     </div>
-                    <p className="text-xs text-muted">{a.label}</p>
-                  </div>
+                    <figcaption className="mt-1 text-[13px] text-ink-3">{a.label}</figcaption>
+                  </figure>
                 );
               })}
             </div>
           )}
         </div>
 
-        <div className="space-y-4">
-          {product.status === "draft" && (
-            <div className="card space-y-3 p-5">
-              <h2 className="font-semibold">Generate the 3D model</h2>
-              {product.credit_state === "reserved" ? (
-                <p className="hint">This retry is free.</p>
-              ) : (
-                <p className="hint">Uses 1 credit. You have {vendor.credit_balance}.</p>
-              )}
-              {vendor.credit_balance > 0 || product.credit_state === "reserved" ? (
-                <ActionButton url={`/api/products/${product.id}/generate`} label="Generate 3D model" />
-              ) : (
-                <Link href="/dashboard/credits" className="btn-primary w-full">Buy credits</Link>
-              )}
-              {product.credit_state !== "reserved" && <DeleteButton productId={product.id} />}
+        <div>
+          <StatusBadge status={product.status} />
+          <h1 className="cond mt-3 text-[44px] sm:text-[54px]">{product.name}</h1>
+          <p className="mt-2 text-[15px] text-ink-2">
+            {categoryById(product.category).label}
+            {product.variant ? `, ${product.variant}` : ""}
+          </p>
+          {product.price_ngn != null && <p className="mt-2 text-[20px] font-semibold text-brass">{formatNaira(product.price_ngn)}</p>}
+
+          <dl className="mt-5 grid grid-cols-3 border-y border-line">
+            {(
+              [
+                ["Width", w],
+                ["Depth", d],
+                ["Height", h],
+              ] as const
+            ).map(([label, v], i) => (
+              <div key={label} className={`py-3 ${i ? "border-l border-line pl-4" : ""}`}>
+                <dd className="figure text-[30px]">
+                  {n(v)}
+                  <span className="ml-1 text-[14px] font-medium text-ink-3" style={{ fontStretch: "100%" }}>
+                    cm
+                  </span>
+                </dd>
+                <dt className="mt-1 text-[13px] text-ink-2">{label}</dt>
+              </div>
+            ))}
+          </dl>
+
+          {product.reject_reason && (
+            <div className="mt-5 rounded-[var(--r)] bg-bad-soft px-4 py-3 text-[14.5px]">
+              <p className="font-semibold text-bad">Note from SeeAm</p>
+              <p className="mt-1 whitespace-pre-line text-ink">{product.reject_reason}</p>
             </div>
+          )}
+
+          {reshoot && (
+            <section className="mt-6 grid gap-3">
+              <h2 className="text-[19px] font-semibold">New photos needed</h2>
+              <p className="text-[15px] text-ink-2">Take the photos again following the note above. Making the new model is free.</p>
+              <Link href={remakeHref} className="btn-brass w-full">
+                Upload new photos
+              </Link>
+              <Link href="/guide/photos" className="btn-out w-full">
+                See how to take good photos
+              </Link>
+            </section>
+          )}
+
+          {product.status === "draft" && !reshoot && (
+            <section className="mt-6 grid gap-3">
+              <h2 className="text-[19px] font-semibold">Make the 3D model</h2>
+              <p className="text-[15px] text-ink-2">
+                {product.credit_state === "reserved" ? "This retry is free." : `Uses 1 credit. You have ${vendor.credit_balance}.`}
+              </p>
+              {vendor.credit_balance > 0 || product.credit_state === "reserved" ? (
+                <ActionButton url={`/api/products/${product.id}/generate`} label="Make the 3D model" />
+              ) : (
+                <Link href="/dashboard/credits" className="btn-brass w-full">
+                  Buy credits
+                </Link>
+              )}
+              <Link href={remakeHref} className="btn-out w-full">
+                Change photos or size
+              </Link>
+              {product.credit_state !== "reserved" && <DeleteButton productId={product.id} />}
+            </section>
           )}
 
           {product.status === "needs_review" && (
-            <div className="card space-y-3 p-5">
-              <h2 className="font-semibold">Check your model</h2>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-                <li>Spin it. Does it look like your product from every side?</li>
-                <li>Tap “View in your space” and check it’s the right size next to something you know.</li>
-              </ul>
+            <section className="mt-6">
+              <h2 className="text-[19px] font-semibold">Check your model</h2>
+              <ol className="mt-3 border-t border-line">
+                {[
+                  "Turn it around. Does it look like your product from every side?",
+                  "Tap “See it in your room” and check the size next to something you know.",
+                ].map((t, i) => (
+                  <li key={t} className="flex gap-4 border-b border-line py-3 text-[15px] text-ink-2">
+                    <span className="figure w-4 shrink-0 text-[22px] text-brass">{i + 1}</span>
+                    {t}
+                  </li>
+                ))}
+              </ol>
               {product.vendor_approved ? (
-                <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand">
-                  You approved this model. Our team is giving it a final check, usually within a few hours.
+                <p className="mt-4 rounded-[var(--r)] bg-ok-soft px-4 py-3 text-[14.5px] text-ok">
+                  You approved this model. Our team gives it a final check, usually within a few hours.
                 </p>
               ) : (
-                <>
+                <div className="mt-4 grid gap-2.5">
                   <ActionButton url={`/api/products/${product.id}/approve`} label="Approve and publish" />
-                  <ActionButton
-                    url={`/api/products/${product.id}/generate`}
-                    body={{ regenerate: true }}
-                    variant="secondary"
-                    label={freeRegenLeft > 0 ? `Try again (${freeRegenLeft} free)` : "Try again (1 credit)"}
-                    confirm={freeRegenLeft > 0 ? undefined : "This retry uses 1 credit. Continue?"}
-                  />
-                </>
+                  <Link href={remakeHref} className="btn-out w-full">
+                    {freeRegenLeft > 0 ? "Make it again (free)" : "Make it again (1 credit)"}
+                  </Link>
+                </div>
               )}
-            </div>
+            </section>
           )}
 
           {product.status === "live" && shareUrl && (
-            <>
-              <ShareBox url={shareUrl} productName={product.name} qrDataUrl={await QRCode.toDataURL(shareUrl, { margin: 1, width: 512 })} />
-              <Link href={productUrl(vendor, product)} className="btn-secondary w-full" target="_blank">Open product page</Link>
-            </>
+            <ShareBox
+              url={shareUrl}
+              productName={product.name}
+              pageHref={productUrl(vendor, product)}
+              qrDataUrl={await QRCode.toDataURL(shareUrl, { margin: 1, width: 512, color: { dark: "#121317", light: "#f2f0ea" } })}
+            />
           )}
 
-          {(product.status === "live" || stats30.view > 0) && (
-            <div className="card p-5">
-              <h2 className="mb-3 font-semibold">Activity</h2>
-              <table className="w-full text-sm">
-                <thead className="text-left text-muted">
-                  <tr><th className="pb-2 font-medium" /><th className="pb-2 text-right font-medium">7 days</th><th className="pb-2 text-right font-medium">30 days</th></tr>
+          {product.status === "live" && (
+            <section className="mt-8">
+              <h2 className="text-[19px] font-semibold">Manage</h2>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <Link href={remakeHref} className="btn-out">
+                  Make the model again
+                </Link>
+                <VisibilityButton productId={product.id} hidden={false} />
+              </div>
+            </section>
+          )}
+
+          {product.status === "hidden" && (
+            <section className="mt-6 grid gap-3">
+              <h2 className="text-[19px] font-semibold">Hidden from buyers</h2>
+              <p className="text-[15px] text-ink-2">
+                Your link shows that this product isn’t available, and it isn’t on your shop page. Everything else is kept.
+              </p>
+              <VisibilityButton productId={product.id} hidden />
+            </section>
+          )}
+
+          {(product.status === "live" || product.status === "hidden" || stats30.view > 0) && (
+            <section className="mt-8">
+              <h2 className="text-[19px] font-semibold">Activity</h2>
+              <table className="mt-3 w-full text-[15px]">
+                <thead className="text-left text-[13px] text-ink-3">
+                  <tr>
+                    <th className="pb-2 font-medium">
+                      <span className="sr-only">Event</span>
+                    </th>
+                    <th className="pb-2 text-right font-medium">7 days</th>
+                    <th className="pb-2 text-right font-medium">30 days</th>
+                  </tr>
                 </thead>
                 <tbody>
-                  {([["Page views", "view"], ["Spun in 3D", "interact"], ["Opened AR", "ar_launch"], ["WhatsApp taps", "whatsapp_tap"]] as const).map(([label, k]) => (
+                  {(
+                    [
+                      ["Page views", "view"],
+                      ["Turned in 3D", "interact"],
+                      ["Placed in a room", "ar_launch"],
+                      ["WhatsApp chats", "whatsapp_tap"],
+                    ] as const
+                  ).map(([label, k]) => (
                     <tr key={k} className="border-t border-line">
-                      <td className="py-2">{label}</td>
-                      <td className="py-2 text-right tabular-nums">{stats7[k]}</td>
-                      <td className="py-2 text-right tabular-nums">{stats30[k]}</td>
+                      <td className="py-2.5 text-ink-2">{label}</td>
+                      <td className="figure py-2.5 text-right text-[22px]">{stats7[k]}</td>
+                      <td className="figure py-2.5 text-right text-[22px]">{stats30[k]}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </section>
           )}
 
-          {vendor.is_admin ? (
-            <Link href={`/admin/compare/${product.id}`} className="btn-secondary w-full">Compare Tripo models (admin)</Link>
-          ) : null}
+          <div className="mt-8 grid gap-2.5">
+            {modelUrl && <PhotoStrip photos={photos} />}
 
-          {modelUrl && <PhotoStrip photos={photos} />}
+            {report && (
+              <details className="panel px-5 py-4 text-[14.5px]">
+                <summary className="cursor-pointer font-semibold">Model details</summary>
+                <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+                  <dt className="text-ink-3">Size in the room</dt>
+                  <dd>
+                    {n(w)} × {n(d)} × {n(h)} cm
+                  </dd>
+                  <dt className="text-ink-3">File size</dt>
+                  <dd>{job?.file_size ? (job.file_size / 1024 / 1024).toFixed(2) + " MB" : "None"}</dd>
+                  <dt className="text-ink-3">Faces</dt>
+                  <dd>{job?.face_count?.toLocaleString() ?? "None"}</dd>
+                </dl>
+                {report.mode === "uniform" && (
+                  <p className="mt-3 rounded-[var(--r)] bg-warn-soft px-3 py-2 text-warn">
+                    The model’s shape doesn’t quite match your measurements. Check them again; our team also reviews this.
+                  </p>
+                )}
+              </details>
+            )}
 
-          {report && (
-            <details className="card p-5 text-sm">
-              <summary className="cursor-pointer font-semibold">Model details</summary>
-              <dl className="mt-3 grid grid-cols-2 gap-y-1">
-                <dt className="text-muted">Size in AR</dt>
-                <dd>W {report.finalSizeCm[0]} × H {report.finalSizeCm[1]} × D {report.finalSizeCm[2]} cm</dd>
-                <dt className="text-muted">File size</dt>
-                <dd>{job?.file_size ? (job.file_size / 1024 / 1024).toFixed(2) + " MB" : "–"}</dd>
-                <dt className="text-muted">Faces</dt>
-                <dd>{job?.face_count?.toLocaleString() ?? "–"}</dd>
-              </dl>
-              {report.mode === "uniform" && (
-                <p className="mt-3 rounded-xl bg-warn-soft p-3">
-                  The model’s shape doesn’t quite match your measurements. Double-check them; our team will also review this.
-                </p>
-              )}
-            </details>
-          )}
+            {vendor.is_admin ? (
+              <Link href={`/admin/compare/${product.id}`} className="btn-out w-full">
+                Compare 3D models (admin)
+              </Link>
+            ) : null}
+          </div>
         </div>
       </div>
     </div>

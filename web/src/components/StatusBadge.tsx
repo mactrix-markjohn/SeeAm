@@ -1,18 +1,15 @@
 import type { ProductStatus } from "@/lib/db";
 import { STATUS_LABEL } from "@/lib/status";
 
-const STYLES: Record<ProductStatus, string> = {
-  draft: "bg-line/60 text-muted",
-  processing: "bg-[#e6eefc] text-[#1d4ed8]",
-  needs_review: "bg-warn-soft text-[#8a5a00]",
-  live: "bg-brand-soft text-brand",
-  rejected: "bg-[#fbeceb] text-danger",
+const TONE: Record<ProductStatus, string> = {
+  draft: "bg-raised-2 text-ink-2",
+  processing: "bg-info-soft text-info",
+  needs_review: "bg-warn-soft text-warn",
+  live: "bg-ok-soft text-ok",
+  hidden: "bg-raised-2 text-ink-2",
+  rejected: "bg-bad-soft text-bad",
 };
 
 export function StatusBadge({ status }: { status: ProductStatus }) {
-  return (
-    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLES[status]}`}>
-      {STATUS_LABEL[status]}
-    </span>
-  );
+  return <span className={`tag ${TONE[status]}`}>{STATUS_LABEL[status]}</span>;
 }

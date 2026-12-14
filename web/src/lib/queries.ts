@@ -35,7 +35,7 @@ export async function vendorProducts(vendorId: string) {
     products.map(async (p) => {
       const job = await getById<ModelJob>(col.jobs(), p.current_job_id);
       const stats = p.status === "live" ? await productStats(p.id) : null;
-      return { ...p, poster_path: job?.poster_path ?? null, job_status: job?.status ?? null, views: stats?.view ?? 0 };
+      return { ...p, poster_path: job?.poster_path ?? null, job_status: job?.status ?? null, views: stats?.view ?? 0, rooms: stats?.ar_launch ?? 0, chats: stats?.whatsapp_tap ?? 0 };
     }),
   );
 }
@@ -63,6 +63,22 @@ export async function liveProductBySlugs(vendorSlug: string, productSlug: string
   );
   if (!product || product.status !== "live") return null;
   return productDetail(product.id);
+}
+
+/** A shop's product by its link, whatever its status (for the "not available" page). */
+export async function productBySlugs(vendorSlug: string, productSlug: string) {
+  const vendor = await vendorBySlug(vendorSlug);
+  if (!vendor) return null;
+  const product = await first<Product>(col.products().where("vendor_id", "==", vendor.id).where("slug", "==", productSlug));
+  return product ? { vendor, product } : null;
+}
+
+/** A shop's live products with their posters, newest first. */
+export async function liveShopProducts(vendorId: string) {
+  const live = (await list<Product>(col.products().where("vendor_id", "==", vendorId)))
+    .filter((p) => p.status === "live")
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  return Promise.all(live.map(async (p) => ({ ...p, poster_path: (await getById<ModelJob>(col.jobs(), p.current_job_id))?.poster_path ?? null })));
 }
 
 export function productUrl(vendor: Pick<Vendor, "slug">, product: Pick<Product, "slug">) {

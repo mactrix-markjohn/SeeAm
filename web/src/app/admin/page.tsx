@@ -8,9 +8,8 @@ import { advanceActiveJobs, maybeGoLive, reoptimise, setProduct } from "@/lib/pi
 import { generationProvider } from "@/lib/tripo";
 import { storage } from "@/lib/storage";
 import { categoryById } from "@/lib/categories";
-import { formatDims } from "@/lib/util";
 import { Logo } from "@/components/Logo";
-import { ProductViewer } from "@/components/ProductViewer";
+import { ModelStage } from "@/components/ModelStage";
 import type { ScaleReport } from "@/lib/optimize";
 
 type QueueRow = Product &
@@ -116,107 +115,167 @@ export default async function AdminPage() {
     .slice(0, 10)
     .map((j) => ({ id: j.id, error: j.error ?? "", updated_at: j.updated_at, name: productName.get(j.product_id) ?? "?" }));
 
-  const stat = (label: string, value: string | number) => (
-    <div className="card p-4">
-      <p className="hint">{label}</p>
-      <p className="text-2xl font-bold tabular-nums">{value}</p>
-    </div>
-  );
+  const stats3: [string, string | number][] = [
+    ["Vendors", totals.vendors],
+    ["Live listings", totals.live],
+    ["Tripo balance", tripo],
+    ["Tripo credits used", totals.tripo_credits],
+    ["Tripo credits per job", totals.jobs ? Math.round(totals.tripo_credits / totals.jobs) : "None"],
+    ["Revenue", `₦${totals.revenue.toLocaleString()}`],
+    ["Failed jobs", `${totals.failed} of ${totals.jobs}`],
+    ["Page views", totals.views],
+    ["WhatsApp chats", totals.wa],
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-5 py-6">
-      <header className="flex items-center justify-between">
-        <Logo />
-        <Link href="/dashboard" className="btn-secondary">Vendor dashboard</Link>
+    <div className="min-h-full">
+      <header className="sticky top-0 z-20 border-b border-line bg-floor/92 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-6">
+          <span className="flex items-center gap-3">
+            <Logo href="/admin" size={22} />
+            <span className="tag border border-line-strong text-ink-2">Admin</span>
+          </span>
+          <Link href="/dashboard" className="btn-quiet -mr-3">
+            Vendor dashboard
+          </Link>
+        </div>
       </header>
-      <h1 className="text-2xl font-bold">Review queue <span className="text-muted">({queue.length})</span></h1>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {stat("Vendors", totals.vendors)}
-        {stat("Live listings", totals.live)}
-        {stat("Tripo balance", tripo)}
-        {stat("Tripo credits used", totals.tripo_credits)}
-        {stat("Tripo credits / job", totals.jobs ? Math.round(totals.tripo_credits / totals.jobs) : "–")}
-        {stat("Revenue", `₦${totals.revenue.toLocaleString()}`)}
-        {stat("Failed jobs", `${totals.failed} / ${totals.jobs}`)}
-        {stat("Page views", totals.views)}
-        {stat("WhatsApp taps", totals.wa)}
-      </div>
+      <main className="mx-auto w-full max-w-6xl px-5 pt-7 pb-16 sm:px-6">
+        <h1 className="cond text-[46px] sm:text-[56px]">
+          Review queue <span className="text-ink-3">{queue.length}</span>
+        </h1>
 
-      {queue.length === 0 && <p className="card p-8 text-center text-muted">Nothing to review.</p>}
-
-      {queue.map((q) => {
-        const report = q.scale_report ? (JSON.parse(q.scale_report) as ScaleReport) : null;
-        const flags = q.flags ? (JSON.parse(q.flags) as string[]) : [];
-        const modelUrl = storage.publicUrl(q.optimised_glb_path);
-        return (
-          <article key={q.id} className="card grid gap-5 p-5 md:grid-cols-[360px_1fr]">
-            <div>
-              {modelUrl ? (
-                <ProductViewer
-                  src={modelUrl}
-                  poster={storage.publicUrl(q.poster_path)}
-                  alt={q.name}
-                  modelBytes={q.file_size}
-                  eager
-                  capturePosterUrl={!q.poster_rendered && q.job_status === "done" ? `/api/products/${q.id}/poster` : undefined}
-                />
-              ) : (
-                <div className="flex aspect-square items-center justify-center rounded-2xl bg-[#fbeceb] p-4 text-center text-sm text-danger">
-                  Optimisation failed: {q.error}
-                </div>
-              )}
+        <dl className="mt-6 grid grid-cols-2 border-t border-l border-line sm:grid-cols-3 lg:grid-cols-5">
+          {stats3.map(([label, value]) => (
+            <div key={label} className="border-r border-b border-line px-4 py-3">
+              <dd className="figure truncate text-[28px]">{value}</dd>
+              <dt className="mt-1 text-[13px] text-ink-2">{label}</dt>
             </div>
-            <div className="space-y-3 text-sm">
-              <div>
-                <h2 className="text-lg font-semibold">{q.name}</h2>
-                <p className="text-muted">
-                  {q.business_name} · {categoryById(q.category).label} · {formatDims(q.height_cm, q.width_cm, q.depth_cm)}
-                </p>
-                <p className="mt-1">{q.vendor_approved ? "✅ Vendor approved" : "⏳ Waiting for vendor approval"}</p>
-              </div>
-              {flags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {flags.map((f) => <span key={f} className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-semibold text-[#8a5a00]">{f.replace(/_/g, " ")}</span>)}
-                </div>
-              )}
-              {report && (
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                  <dt className="text-muted">Entered (W×H×D)</dt><dd>{report.targetCm.join(" × ")} cm</dd>
-                  <dt className="text-muted">In AR</dt><dd>{report.finalSizeCm.join(" × ")} cm ({report.mode})</dd>
-                  <dt className="text-muted">Axis deviation</dt><dd>{report.deviation.map((d) => `${Math.round(d * 100)}%`).join(" / ")}</dd>
-                  <dt className="text-muted">File / faces</dt><dd>{q.file_size ? (q.file_size / 1048576).toFixed(2) : "–"} MB · {q.face_count?.toLocaleString() ?? "–"}</dd>
-                  <dt className="text-muted">Tripo</dt><dd>{q.provider_model} · {q.credit_cost ?? "?"} credits · <span className="font-mono text-xs">{q.provider_task_id}</span></dd>
-                </dl>
-              )}
-              <form action={review} className="space-y-2 border-t border-line pt-3">
-                <input type="hidden" name="product_id" value={q.id} />
-                <textarea name="note" className="input min-h-16 py-2" placeholder="Note to vendor (reason or reshoot tips)" />
-                <div className="flex flex-wrap gap-2">
-                  <button name="action" value="approve" className="btn-primary">Approve</button>
-                  <button name="action" value="reshoot" className="btn-secondary">Ask for reshoot (free retry)</button>
-                  <button name="action" value="reject_refund" className="btn-danger">Reject + refund</button>
-                  <button name="action" value="reject" className="btn-danger">Reject</button>
-                  <Link href={`/admin/compare/${q.id}`} className="btn-secondary">Compare Tripo models</Link>
-                  {q.raw_glb_path && <button name="action" value="rotate" className="btn-secondary">Rotate 90° ↻</button>}
-                  {q.raw_glb_path && <button name="action" value="reoptimise" className="btn-secondary">Re-run optimiser</button>}
-                </div>
-              </form>
-            </div>
-          </article>
-        );
-      })}
+          ))}
+        </dl>
 
-      {recentFailures.length > 0 && (
-        <section className="card p-5">
-          <h2 className="mb-2 font-semibold">Recent failed jobs</h2>
-          <ul className="space-y-1 text-sm">
-            {recentFailures.map((f) => (
-              <li key={f.id}><span className="font-medium">{f.name}</span> <span className="text-muted">· {f.updated_at} · {f.error}</span></li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {queue.length === 0 && <p className="panel mt-6 px-5 py-8 text-center text-ink-2">Nothing to review.</p>}
+
+        <div className="mt-6 grid gap-4">
+          {queue.map((q) => {
+            const report = q.scale_report ? (JSON.parse(q.scale_report) as ScaleReport) : null;
+            const flags = q.flags ? (JSON.parse(q.flags) as string[]) : [];
+            const modelUrl = storage.publicUrl(q.optimised_glb_path);
+            const [w, h, d] = report?.finalSizeCm ?? [q.width_cm, q.height_cm, q.depth_cm];
+            return (
+              <article key={q.id} className="panel grid gap-6 p-4 sm:p-5 md:grid-cols-[360px_minmax(0,1fr)]">
+                <div>
+                  {modelUrl ? (
+                    <ModelStage
+                      src={modelUrl}
+                      poster={storage.publicUrl(q.poster_path)}
+                      alt={q.name}
+                      size={{ w, h, d }}
+                      modelBytes={q.file_size}
+                      eager
+                      capturePosterUrl={!q.poster_rendered && q.job_status === "done" ? `/api/products/${q.id}/poster` : undefined}
+                      className="overflow-clip rounded-[var(--r)]"
+                    />
+                  ) : (
+                    <div className="flex aspect-square items-center justify-center rounded-[var(--r)] bg-bad-soft p-4 text-center text-[14px] text-bad">
+                      The optimiser failed: {q.error}
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 text-[14.5px]">
+                  <h2 className="cond text-[34px]">{q.name}</h2>
+                  <p className="mt-1.5 text-ink-2">
+                    {q.business_name}, {categoryById(q.category).label}
+                  </p>
+                  <p className={`mt-2 tag ${q.vendor_approved ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}>
+                    {q.vendor_approved ? "Vendor approved" : "Waiting for the vendor to approve"}
+                  </p>
+                  {flags.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {flags.map((f) => (
+                        <span key={f} className="tag bg-warn-soft text-warn">
+                          {f.replace(/_/g, " ")}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {report && (
+                    <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1.5 border-t border-line pt-3">
+                      <dt className="text-ink-3">Entered (W × H × D)</dt>
+                      <dd>{report.targetCm.join(" × ")} cm</dd>
+                      <dt className="text-ink-3">In the room</dt>
+                      <dd>
+                        {report.finalSizeCm.join(" × ")} cm, {report.mode}
+                      </dd>
+                      <dt className="text-ink-3">Axis deviation</dt>
+                      <dd>{report.deviation.map((d) => `${Math.round(d * 100)}%`).join(" / ")}</dd>
+                      <dt className="text-ink-3">File, faces</dt>
+                      <dd>
+                        {q.file_size ? (q.file_size / 1048576).toFixed(2) : "None"} MB, {q.face_count?.toLocaleString() ?? "None"}
+                      </dd>
+                      <dt className="text-ink-3">Model</dt>
+                      <dd className="break-words">
+                        {q.provider_model}, {q.credit_cost ?? "?"} credits, <span className="font-mono text-[12.5px] text-ink-3">{q.provider_task_id}</span>
+                      </dd>
+                    </dl>
+                  )}
+                  <form action={review} className="mt-4 grid gap-2.5 border-t border-line pt-4">
+                    <input type="hidden" name="product_id" value={q.id} />
+                    <label className="sr-only" htmlFor={`note-${q.id}`}>
+                      Note to the vendor
+                    </label>
+                    <textarea id={`note-${q.id}`} name="note" className="field min-h-20 py-3 text-[15px]" placeholder="Note to the vendor: the reason, or tips for new photos" />
+                    <div className="flex flex-wrap gap-2">
+                      <button name="action" value="approve" className="btn-brass min-h-11 text-[15px]">
+                        Approve
+                      </button>
+                      <button name="action" value="reshoot" className="btn-out min-h-11 text-[15px]">
+                        Ask for new photos (free retry)
+                      </button>
+                      <Link href={`/admin/compare/${q.id}`} className="btn-out min-h-11 text-[15px]">
+                        Compare models
+                      </Link>
+                      {q.raw_glb_path && (
+                        <button name="action" value="rotate" className="btn-out min-h-11 text-[15px]">
+                          Turn 90°
+                        </button>
+                      )}
+                      {q.raw_glb_path && (
+                        <button name="action" value="reoptimise" className="btn-out min-h-11 text-[15px]">
+                          Run the optimiser again
+                        </button>
+                      )}
+                      <button name="action" value="reject_refund" className="btn-danger min-h-11 text-[15px]">
+                        Reject and refund
+                      </button>
+                      <button name="action" value="reject" className="btn-danger min-h-11 text-[15px]">
+                        Reject
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {recentFailures.length > 0 && (
+          <section className="mt-10">
+            <h2 className="text-[19px] font-semibold">Recent failed jobs</h2>
+            <ul className="mt-3 border-t border-line text-[14px]">
+              {recentFailures.map((f) => (
+                <li key={f.id} className="border-b border-line py-2.5">
+                  <span className="font-semibold">{f.name}</span>
+                  <span className="block text-ink-3">
+                    {f.updated_at.slice(0, 16).replace("T", " ")}: {f.error}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
     </div>
   );
 }

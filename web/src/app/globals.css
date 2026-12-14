@@ -1,77 +1,406 @@
 @import "tailwindcss";
 
+/*
+ * SeeAm design system: "Showroom".
+ * An evening showroom: the product under a warm spotlight on a dark floor,
+ * big condensed Archivo type, one brass accent and a brass measuring rule for
+ * real size. Every colour and font goes through these tokens.
+ */
 :root {
-  --background: #f7f5f0;
-  --surface: #ffffff;
-  --foreground: #1b1d1a;
-  --muted: #5f645c;
-  --line: #e3dfd5;
-  --brand: #0f6b45;
-  --brand-ink: #ffffff;
-  --brand-soft: #e3f1e9;
-  --accent: #f2a541;
-  --danger: #b3261e;
-  --warn-soft: #fff4e0;
+  --floor: #121317;
+  --raised: #1a1c22;
+  --raised-2: #22252c;
+  --ink: #f2f0ea;
+  --ink-2: #a6a49d;
+  --ink-3: #7f7d77;
+  --line: #2c2f37;
+  --line-strong: #4a4d55;
+  --brass: #e2b25a;
+  --brass-hi: #ecc272;
+  --brass-ink: #1a1408;
+  --brass-soft: rgba(226, 178, 90, 0.12);
+  /* Gold as a filled surface (buttons, bars); on dark it is the same gold. */
+  --brass-fill: #e2b25a;
+  --brass-fill-hi: #ecc272;
+  /* WhatsApp-style mock-ups and avatars. */
+  --chat-bg: #0e1014;
+  --chat-out: #1f3a2c;
+  --avatar-bg: #3a3d45;
+  --wa: #25d366;
+  --ok: #8fd19e;
+  --ok-soft: rgba(143, 209, 158, 0.12);
+  --warn: #f0c36a;
+  --warn-soft: rgba(240, 195, 106, 0.12);
+  --bad: #ff8f80;
+  --bad-soft: rgba(255, 143, 128, 0.12);
+  --info: #9fc3ff;
+  --info-soft: rgba(159, 195, 255, 0.12);
+  --spot: rgba(255, 236, 200, 0.16);
+  --spot-mid: rgba(255, 236, 200, 0.05);
+  --r: 4px;
+  --r-panel: 8px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+/*
+ * Daylight: the same showroom by day. A warm off-white floor with a white light pool,
+ * near-black type, a deeper gold for text and lines (readable on white) and a lighter
+ * gold for filled buttons.
+ */
+:root[data-theme="light"] {
+  --floor: #eeede8;
+  --raised: #ffffff;
+  --raised-2: #e6e5df;
+  --ink: #141519;
+  --ink-2: #4d4e54;
+  --ink-3: #66676c;
+  --line: #dcdbd5;
+  --line-strong: #c3c2bb;
+  --brass: #8a5d12;
+  --brass-hi: #6f4a0c;
+  --brass-soft: rgba(138, 93, 18, 0.1);
+  --brass-fill: #dba640;
+  --brass-fill-hi: #e6b453;
+  --ok: #1c6e37;
+  --ok-soft: rgba(28, 110, 55, 0.1);
+  --warn: #7c5200;
+  --warn-soft: rgba(160, 110, 0, 0.13);
+  --bad: #b0261d;
+  --bad-soft: rgba(176, 38, 29, 0.08);
+  --info: #1d5ba8;
+  --info-soft: rgba(29, 91, 168, 0.1);
+  --spot: rgba(255, 255, 255, 0.95);
+  --spot-mid: rgba(255, 255, 255, 0.4);
+  --chat-bg: #efeae2;
+  --chat-out: #d9fdd3;
+  --avatar-bg: #dfe3e5;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
+  --color-floor: var(--floor);
+  --color-raised: var(--raised);
+  --color-raised-2: var(--raised-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
   --color-line: var(--line);
-  --color-brand: var(--brand);
-  --color-brand-ink: var(--brand-ink);
-  --color-brand-soft: var(--brand-soft);
-  --color-accent: var(--accent);
-  --color-danger: var(--danger);
+  --color-line-strong: var(--line-strong);
+  --color-brass: var(--brass);
+  --color-brass-ink: var(--brass-ink);
+  --color-brass-soft: var(--brass-soft);
+  --color-brass-fill: var(--brass-fill);
+  --color-wa: var(--wa);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --radius-r: var(--r);
+  --radius-panel: var(--r-panel);
+}
+
+html,
+body {
+  overflow-x: clip;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--floor);
+  color: var(--ink);
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
+::selection {
+  background: var(--brass-fill);
+  color: var(--brass-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+@layer components {
+/* Condensed display type: the showroom signage. */
+.cond {
+  font-stretch: 72%;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.005em;
+}
+/* Condensed figures for measurements. */
+.figure {
+  font-stretch: 72%;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+
+/* The warm spotlight on the floor. Put it inside a relative container. */
+.spot {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--spot), var(--spot-mid) 60%, transparent);
+}
+
+/*
+ * The product stage: an opaque floor with the spotlight painted in. The 3D
+ * canvas sits on this same background, so the model renders at full
+ * brightness (a transparent canvas over a dark page renders darker).
+ */
+.stage-floor {
+  background:
+    radial-gradient(closest-side, var(--spot), var(--spot-mid) 55%, transparent) 50% 55% / 118% 86% no-repeat,
+    var(--floor);
+}
+
+/* The brass measuring rule: a line with end ticks and the length on it. */
+.rule {
+  position: relative;
+  height: 26px;
+  color: var(--brass);
+}
+.rule::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+  height: 1px;
+  background: currentColor;
+}
+.rule::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  height: 11px;
+  border-left: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+}
+.rule > span {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  translate: -50% 0;
+  background: var(--rule-bg, var(--floor));
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+}
+
+/* ---------- Buttons ---------- */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition-colors disabled:opacity-50;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 22px;
+  border-radius: var(--r);
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
+  &:active {
+    transform: translateY(1px);
+  }
+  &[disabled],
+  &[aria-busy="true"] {
+    opacity: 0.55;
+    pointer-events: none;
+  }
 }
-
-@utility btn-primary {
-  @apply btn bg-brand text-brand-ink hover:bg-[#0b5737];
+@utility btn-brass {
+  @apply btn;
+  background: var(--brass-fill);
+  color: var(--brass-ink);
+  &:hover {
+    background: var(--brass-fill-hi);
+  }
 }
-
-@utility btn-secondary {
-  @apply btn border border-line bg-surface text-foreground hover:bg-[#f0ede6];
+@utility btn-out {
+  @apply btn;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  &:hover {
+    border-color: var(--ink-2);
+    background: rgba(255, 255, 255, 0.03);
+  }
 }
-
+@utility btn-quiet {
+  @apply btn;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--ink-2);
+  font-weight: 600;
+  &:hover {
+    color: var(--ink);
+  }
+}
 @utility btn-danger {
-  @apply btn border border-danger/30 bg-surface text-danger hover:bg-[#fbeceb];
+  @apply btn;
+  border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
+  color: var(--bad);
+  &:hover {
+    border-color: var(--bad);
+  }
 }
 
-@utility card {
-  @apply rounded-2xl border border-line bg-surface;
+/* ---------- Surfaces ---------- */
+@utility panel {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
 }
 
-@utility input {
-  @apply min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20;
+/* ---------- Form fields ---------- */
+@utility field-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+@utility field-hint {
+  font-size: 14px;
+  color: var(--ink-3);
+  margin-top: 6px;
+}
+@utility field {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  border-radius: var(--r);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  transition:
+    border-color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+  &::placeholder {
+    color: #5f6068;
+  }
+  &:hover {
+    border-color: var(--ink-3);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--brass);
+    box-shadow: 0 0 0 3px var(--brass-soft);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--bad);
+  }
 }
 
-@utility label {
-  @apply mb-1 block text-sm font-medium;
+/* Small labels: status, counts. */
+@utility tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-@utility hint {
-  @apply text-sm text-muted;
+/* Theme switch: show the sun in the dark version (to go light) and the moon in the light one. */
+:root[data-theme="light"] .theme-icon-sun,
+:root:not([data-theme="light"]) .theme-icon-moon {
+  display: none;
+}
+
+/* Landing page: one authored entrance. The headline rises in, the measurements draw on. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.rise {
+  animation: rise 900ms var(--ease-out) both;
+}
+.showcase-numeral {
+  animation: rise 1100ms var(--ease-out) both;
+}
+/* Closing line-up: every product drawn to one scale. */
+.lineup-item {
+  height: calc(var(--h) * 2px);
+}
+@media (min-width: 640px) {
+  .lineup-item {
+    height: calc(var(--h) * 2.4px);
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+.showcase-measure {
+  animation: fade 700ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 model-viewer {
   width: 100%;
   height: 100%;
   --poster-color: transparent;
-  background-color: #efece5;
 }

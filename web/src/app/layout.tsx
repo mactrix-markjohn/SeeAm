@@ -1,30 +1,37 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { cookies } from "next/headers";
+import { Archivo } from "next/font/google";
 import { baseUrl } from "@/lib/url";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   return { ...metadata, metadataBase: new URL(await baseUrl()) };
 }
 
 const metadata: Metadata = {
-  title: { default: "SeeAm: see it in your space", template: "%s · SeeAm" },
-  description:
-    "Turn phone photos of your product into a true-to-size 3D model your customers can place in their room.",
+  title: { default: "SeeAm: see it at real size in your room", template: "%s | SeeAm" },
+  description: "Sellers turn phone photos into true-to-size 3D. Buyers place the product in their own room before they buy.",
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#f7f5f0",
-};
+/** "light" (daylight, the default) or "dark" (evening showroom), chosen with the header switch. */
+async function theme() {
+  return (await cookies()).get("theme")?.value === "dark" ? "dark" : "light";
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export async function generateViewport(): Promise<Viewport> {
+  return {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+    themeColor: (await theme()) === "dark" ? "#121317" : "#eeede8",
+  };
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" data-theme={await theme()} className={`${archivo.variable} h-full`}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

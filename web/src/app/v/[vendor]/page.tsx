@@ -1,23 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { col, getById, list, type ModelJob, type Product } from "@/lib/db";
-import { vendorBySlug } from "@/lib/queries";
+import { liveShopProducts, vendorBySlug } from "@/lib/queries";
 import { storage } from "@/lib/storage";
 import { formatNaira } from "@/lib/util";
+import { Logo } from "@/components/Logo";
+import { ShopAvatar } from "@/components/ShopAvatar";
 
 type Props = PageProps<"/v/[vendor]">;
 
 async function load(slug: string) {
   const vendor = await vendorBySlug(slug);
   if (!vendor) return null;
-  const live = (await list<Product>(col.products().where("vendor_id", "==", vendor.id)))
-    .filter((p) => p.status === "live")
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  const products = await Promise.all(
-    live.map(async (p) => ({ ...p, poster_path: (await getById<ModelJob>(col.jobs(), p.current_job_id))?.poster_path ?? null })),
-  );
-  return { vendor, products };
+  return { vendor, products: await liveShopProducts(vendor.id) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -34,48 +29,78 @@ export default async function Storefront({ params }: Props) {
   const d = await load((await params).vendor);
   if (!d) notFound();
   const { vendor, products } = d;
+  const wa = (vendor.whatsapp ?? vendor.phone).replace(/[^\d]/g, "");
+  const name = vendor.business_name ?? "Shop";
+
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
-      <header className="mb-6 flex items-center gap-3">
-        {vendor.logo_path && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={storage.publicUrl(vendor.logo_path)!} alt="" className="h-14 w-14 rounded-full border border-line object-cover" />
-        )}
-        <div>
-          <h1 className="text-2xl font-bold">{vendor.business_name}</h1>
-          <p className="hint">
-            {vendor.city}
-            {vendor.instagram && (
-              <> · <a className="underline" href={`https://instagram.com/${vendor.instagram}`} target="_blank" rel="noopener">@{vendor.instagram}</a></>
-            )}
-          </p>
-        </div>
+    <div className="relative min-h-full overflow-clip">
+      <div className="spot -top-40 h-[520px] w-[900px]" aria-hidden="true" />
+      <header className="relative mx-auto flex max-w-5xl items-center justify-between px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-2 sm:px-6">
+        <Logo size={21} />
       </header>
-      {products.length === 0 ? (
-        <p className="hint">No products yet.</p>
-      ) : (
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          {products.map((p) => (
-            <li key={p.id}>
-              <Link href={`/p/${vendor.slug}/${p.slug}`} className="card block overflow-hidden">
-                <div className="aspect-square bg-[#efece5]">
-                  {p.poster_path && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={storage.publicUrl(p.poster_path)!} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
-                  )}
-                </div>
-                <div className="p-3">
-                  <p className="font-medium leading-snug">{p.name}</p>
-                  {p.price_ngn != null && <p className="text-sm text-muted">{formatNaira(p.price_ngn)}</p>}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <footer className="mt-10 text-center text-sm text-muted">
-        3D view by <Link href="/" className="font-medium text-brand">SeeAm</Link>
-      </footer>
-    </main>
+
+      <main className="relative mx-auto w-full max-w-5xl px-5 pb-14 sm:px-6">
+        <section className="pt-8 pb-8 sm:pt-12">
+          <ShopAvatar name={name} logo={storage.publicUrl(vendor.logo_path)} size={60} />
+          <h1 className="cond mt-4 text-[52px] sm:text-[72px]">{name}</h1>
+          {vendor.city && <p className="mt-2 text-[16px] text-ink-2">{vendor.city}</p>}
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener" className="btn-brass">
+              Chat with the seller
+            </a>
+            {vendor.instagram && (
+              <a href={`https://instagram.com/${vendor.instagram}`} target="_blank" rel="noopener" className="btn-out">
+                @{vendor.instagram}
+              </a>
+            )}
+          </div>
+        </section>
+
+        <div className="flex items-baseline justify-between gap-3 border-t border-line pt-4">
+          <h2 className="text-[17px] font-semibold">On the floor</h2>
+          <p className="text-[14px] text-ink-3">{products.length === 1 ? "1 piece" : `${products.length} pieces`}, all viewable in your room</p>
+        </div>
+
+        {products.length === 0 ? (
+          <p className="panel mt-4 px-5 py-6 text-ink-2">This shop has no products online yet.</p>
+        ) : (
+          <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 md:grid-cols-3">
+            {products.map((p) => (
+              <li key={p.id}>
+                <Link href={`/p/${vendor.slug}/${p.slug}`} className="group block text-ink no-underline">
+                  <div className="relative aspect-square overflow-hidden rounded-[var(--r-panel)] bg-raised">
+                    <div className="spot top-[12%] h-[90%] w-[130%] opacity-80 transition-opacity duration-300 group-hover:opacity-100" aria-hidden="true" />
+                    {!p.poster_path && (
+                      <span className="absolute inset-0 flex items-center justify-center text-[14px] text-ink-3">Tap to view in 3D</span>
+                    )}
+                    {p.poster_path && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={storage.publicUrl(p.poster_path)!}
+                        alt=""
+                        loading="lazy"
+                        className="relative h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    )}
+                  </div>
+                  <p className="mt-2.5 leading-snug font-semibold">{p.name}</p>
+                  {p.price_ngn != null && <p className="text-[14.5px] text-brass">{formatNaira(p.price_ngn)}</p>}
+                  <p className="text-[13px] text-ink-3">
+                    {[p.width_cm, p.depth_cm, p.height_cm].map((v) => (Number.isInteger(v) ? v : v.toFixed(1))).join(" × ")} cm
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <p className="mt-14 text-center text-[14px] text-ink-3">
+          3D listings made with{" "}
+          <Link href="/" className="font-semibold text-ink-2 hover:text-ink">
+            SeeAm
+          </Link>
+        </p>
+      </main>
+    </div>
   );
 }
