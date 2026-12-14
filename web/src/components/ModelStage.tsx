@@ -118,14 +118,18 @@ export function ModelStage({
       setLoaded(true);
       setCanAR(!!el.canActivateAR);
       if (capturePosterUrl) {
-        setTimeout(async () => {
+        // Capture once the model has been drawn. The server refuses a blank picture,
+        // so a capture that came too early is simply tried again a little later.
+        const capture = async (attempt: number) => {
           try {
             const blob = await el.toBlob?.({ mimeType: "image/png" });
-            if (blob) await fetch(capturePosterUrl, { method: "POST", body: blob });
+            const res = blob ? await fetch(capturePosterUrl, { method: "POST", body: blob }) : null;
+            if ((!res || res.status === 422) && attempt < 4) setTimeout(() => capture(attempt + 1), 1500);
           } catch {
             /* the provider's preview stays as the poster */
           }
-        }, 900);
+        };
+        setTimeout(() => capture(1), 1500);
       }
       if (wantAR.current && el.canActivateAR) {
         wantAR.current = false;

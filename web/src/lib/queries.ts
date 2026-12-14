@@ -1,5 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { col, first, getById, list, type ModelJob, type Product, type Vendor } from "./db";
+import { col, first, getById, list, type ModelJob, type Photo, type Product, type Vendor } from "./db";
 import { productPhotos } from "./pipeline";
 
 export const EVENT_TYPES = ["view", "interact", "ar_launch", "ar_tap", "whatsapp_tap"] as const;
@@ -35,7 +35,18 @@ export async function vendorProducts(vendorId: string) {
     products.map(async (p) => {
       const job = await getById<ModelJob>(col.jobs(), p.current_job_id);
       const stats = p.status === "live" ? await productStats(p.id) : null;
-      return { ...p, poster_path: job?.poster_path ?? null, job_status: job?.status ?? null, views: stats?.view ?? 0, rooms: stats?.ar_launch ?? 0, chats: stats?.whatsapp_tap ?? 0 };
+      // The vendor's own front photo stands in until a 3D model (and its poster) exists.
+      const front = job?.poster_path ? null : await getById<Photo>(col.photos(), `${p.id}_front`);
+      return {
+        ...p,
+        poster_path: job?.poster_path ?? null,
+        photo_path: front?.cutout_path ?? front?.storage_path ?? null,
+        job_status: job?.status ?? null,
+        job_progress: job?.progress ?? null,
+        views: stats?.view ?? 0,
+        rooms: stats?.ar_launch ?? 0,
+        chats: stats?.whatsapp_tap ?? 0,
+      };
     }),
   );
 }

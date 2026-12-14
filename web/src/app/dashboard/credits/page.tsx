@@ -20,12 +20,13 @@ export default async function CreditsPage({ searchParams }: PageProps<"/dashboar
   const { paid, failed } = await searchParams;
   const payments = await vendorPayments(vendor.id);
 
+  const base = BUNDLES[0].priceNgn;
+  const credits = vendor.credit_balance;
+
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <h1 className="cond text-[46px] sm:text-[56px]">Listing credits</h1>
-      <p className="mt-3 max-w-[56ch] text-[15.5px] text-ink-2">
-        One credit is one live 3D listing: the model, a free remake, our check, hosting and the share link.
-      </p>
+      <p className="mt-3 max-w-[60ch] text-[15.5px] text-ink-2">One credit makes one live 3D listing. Pay once per listing, with no monthly fee.</p>
 
       <div className="mt-6 grid gap-2.5">
         {paid && <p className="rounded-[var(--r)] bg-ok-soft px-4 py-3 text-ok">Payment received. Your credits are added.</p>}
@@ -35,24 +36,58 @@ export default async function CreditsPage({ searchParams }: PageProps<"/dashboar
         )}
       </div>
 
-      <div className="mt-2 flex items-baseline gap-3 border-b border-line pb-5">
-        <p className="figure text-[84px] text-brass">{vendor.credit_balance}</p>
-        <p className="text-[17px] text-ink-2">{vendor.credit_balance === 1 ? "credit left" : "credits left"}</p>
-      </div>
+      <section className="stage-floor mt-4 grid gap-6 rounded-[var(--r-panel)] border border-line p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-8">
+        <p className="flex items-baseline gap-3">
+          <span className="figure text-[88px] text-brass">{credits}</span>
+          <span className="text-[17px] text-ink-2">{credits === 1 ? "credit left" : "credits left"}</span>
+        </p>
+        <div className="sm:border-l sm:border-line sm:pl-8">
+          <p className="font-semibold">
+            {credits === 0 ? "Buy a credit to make your next listing." : `Enough for ${credits} more ${credits === 1 ? "listing" : "listings"}.`}
+          </p>
+          <ul className="mt-2 grid gap-1.5 text-[14.5px] text-ink-2">
+            {["The 3D model, scaled to your measurements", "One free remake, and free retries when we get it wrong", "Hosting, the share link, the QR code and your shop page"].map(
+              (t) => (
+                <li key={t} className="flex gap-2">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="mt-[3px] shrink-0 text-brass" aria-hidden="true">
+                    <path d="m5 12.5 4.5 4.5L19 7.5" />
+                  </svg>
+                  {t}
+                </li>
+              ),
+            )}
+          </ul>
+        </div>
+      </section>
 
-      <h2 className="mt-8 text-[19px] font-semibold">Buy more</h2>
-      <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-        {BUNDLES.map((b, i) => (
-          <form key={b.credits} action={buy} className={`panel flex flex-col p-5 ${i === 1 ? "border-brass/50" : ""}`}>
-            <input type="hidden" name="credits" value={b.credits} />
-            <p className="text-[16px] font-semibold">
-              {b.credits} {b.credits > 1 ? "listings" : "listing"}
-            </p>
-            <p className="figure mt-3 text-[44px]">{formatNaira(b.priceNgn)}</p>
-            <p className="mt-1 text-[14px] text-ink-3">{formatNaira(Math.round(b.priceNgn / b.credits))} each</p>
-            <button className={`${i === 1 ? "btn-brass" : "btn-out"} mt-5`}>Buy</button>
-          </form>
-        ))}
+      <h2 className="mt-10 text-[19px] font-semibold">Buy credits</h2>
+      <p className="mt-1 text-[14.5px] text-ink-2">Sell one ₦45,000 handbag and you’ve covered 30 listings.</p>
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+        {BUNDLES.map((b, i) => {
+          const each = Math.round(b.priceNgn / b.credits);
+          const save = Math.round((1 - each / base) * 100);
+          const rec = i === 1;
+          return (
+            <form key={b.credits} action={buy} className={`panel relative flex flex-col p-5 ${rec ? "border-brass/70" : ""}`}>
+              <input type="hidden" name="credits" value={b.credits} />
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[16px] font-semibold">
+                  {b.credits} {b.credits > 1 ? "listings" : "listing"}
+                </p>
+                {rec ? (
+                  <span className="tag bg-brass-soft text-brass">Recommended</span>
+                ) : save > 0 ? (
+                  <span className="tag bg-ok-soft text-ok">Save {save}%</span>
+                ) : null}
+              </div>
+              <p className="figure mt-4 text-[44px]">{formatNaira(b.priceNgn)}</p>
+              <p className="mt-1 text-[14px] text-ink-2">
+                {formatNaira(each)} per listing{rec && save > 0 ? <span className="ml-2 text-ok">Save {save}%</span> : null}
+              </p>
+              <button className={`${rec ? "btn-brass" : "btn-out"} mt-5`}>Buy {b.credits === 1 ? "1 credit" : `${b.credits} credits`}</button>
+            </form>
+          );
+        })}
       </div>
       <p className="mt-3 text-[14px] text-ink-3">Pay by card, bank transfer or USSD through Flutterwave.</p>
 

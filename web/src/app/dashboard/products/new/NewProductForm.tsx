@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ANGLES, CATEGORIES, categoryById, type AngleId } from "@/lib/categories";
 import { preparePhoto, uploadWithRetry, type PreparedPhoto } from "@/lib/client-photo";
+import { SHOWCASE } from "@/lib/showcase";
 
 type Unit = "cm" | "in";
 const IN_TO_CM = 2.54;
@@ -23,11 +24,11 @@ const TIPS = [
   ["Phone at product height", "Crouch for low items and keep the phone level."],
 ] as const;
 
-export function NewProductForm({ credits }: { credits: number }) {
+export function NewProductForm({ credits, initialCategory }: { credits: number; initialCategory?: string }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
-  const [category, setCategory] = useState("chair");
+  const [category, setCategory] = useState(CATEGORIES.some((c) => c.id === initialCategory) ? initialCategory! : "bag");
   const [unit, setUnit] = useState<Unit>("cm");
   const [dims, setDims] = useState<Record<Dim, string>>({ width: "", depth: "", height: "" });
   const [photos, setPhotos] = useState<Partial<Record<AngleId, PreparedPhoto>>>({});
@@ -166,13 +167,46 @@ export function NewProductForm({ credits }: { credits: number }) {
       {/* Step 1: photos */}
       <section hidden={step !== 0} className="mt-6">
         <div>
-          <h1 className="cond text-[46px] sm:text-[56px]">Take its photos</h1>
-          <p className="mt-3 text-[15.5px] text-ink-2">The front, plus at least one more side. All four sides give the best model.</p>
+          <h1 className="cond text-[46px] sm:text-[56px]">What are you listing?</h1>
+          <p className="mt-3 text-[15.5px] text-ink-2">Pick the closest kind of product. The photo boxes below show what each photo should look like.</p>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {ANGLES.map((a) => {
+        <div className="-mx-5 mt-5 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="radiogroup" aria-label="Kind of product">
+          {CATEGORIES.map((c) => {
+            const ex = SHOWCASE.find((x) => x.id === c.example);
+            const on = c.id === category;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setCategory(c.id)}
+                className={`flex min-h-12 shrink-0 items-center gap-2 rounded-full border py-1 pr-4 pl-1.5 text-[14.5px] font-medium transition-colors ${
+                  on ? "border-brass bg-brass-soft text-ink" : "border-line-strong text-ink-2 hover:text-ink"
+                }`}
+              >
+                {ex ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={ex.thumb} alt="" className="h-9 w-9 rounded-full bg-raised object-contain p-0.5" />
+                ) : (
+                  <span className="h-9 w-9 rounded-full bg-raised" />
+                )}
+                {c.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <h2 className="cond mt-10 text-[34px] sm:text-[40px]">Take its photos</h2>
+        <p className="mt-2 text-[15.5px] text-ink-2">
+          The first photo is needed; all four sides give the best model.{cat.photoTip ? ` ${cat.photoTip}` : ""}
+        </p>
+
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {ANGLES.map((a, ai) => {
             const p = photos[a.id];
+            const label = cat.angles?.[ai] ?? a.label;
             return (
               <div key={a.id}>
                 <label
@@ -182,25 +216,32 @@ export function NewProductForm({ credits }: { credits: number }) {
                 >
                   {p ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.previewUrl} alt={`${a.label} photo`} className="absolute inset-0 h-full w-full object-cover" />
+                    <img src={p.previewUrl} alt={`${label} photo`} className="absolute inset-0 h-full w-full object-cover" />
                   ) : (
                     <>
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-brass" aria-hidden="true">
+                      {/* A faint example of this exact photo, for this kind of product. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/guide/${cat.example}-${a.id}.webp`}
+                        alt=""
+                        className="pointer-events-none absolute inset-x-0 top-[22%] h-[52%] w-full object-cover opacity-30 mix-blend-multiply"
+                      />
+                      <span className="relative flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-raised text-brass" aria-hidden="true">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round">
                           <path d="M4 8h3l2-2.5h6L17 8h3v11H4z" />
                           <circle cx="12" cy="13" r="3.5" />
                         </svg>
                       </span>
-                      <span>
+                      <span className="relative">
                         <span className="block text-[17px] font-semibold">
-                          {a.label}
+                          {label}
                           {a.required && <span className="ml-1.5 text-[13px] font-medium text-brass">needed</span>}
                         </span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-ink-3">{a.tip}</span>
+                        <span className="mt-0.5 block text-[13px] leading-snug text-ink-3">{ai === 0 ? "Straight on, phone at product height" : "Walk a quarter turn round"}</span>
                       </span>
                     </>
                   )}
-                  {p && <span className="tag relative self-start bg-floor/80 text-ink">{a.label}</span>}
+                  {p && <span className="tag relative self-start bg-floor/80 text-ink">{label}</span>}
                   <input type="file" accept="image/*" className="sr-only" onChange={(e) => onPhoto(a.id, e.target.files?.[0])} />
                 </label>
                 {p && (
@@ -242,16 +283,12 @@ export function NewProductForm({ credits }: { credits: number }) {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <label className="sr-only" htmlFor="category">
-            What is it?
-          </label>
-          <select id="category" className="field min-h-12 w-auto flex-1 text-[15px] font-medium" value={category} onChange={(e) => setCategory(e.target.value)}>
-            {CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+          <p className="text-[15.5px]">
+            Measuring a <span className="font-semibold">{cat.label.toLowerCase()}</span>.{" "}
+            <button type="button" className="font-semibold text-brass underline" onClick={() => setStep(0)}>
+              Change
+            </button>
+          </p>
           <div className="flex rounded-[var(--r)] border border-line-strong p-1" role="radiogroup" aria-label="Units">
             {(["cm", "in"] as Unit[]).map((u) => (
               <button

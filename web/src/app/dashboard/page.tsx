@@ -29,6 +29,20 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
     chats: 0,
   });
 
+  // What the vendor should do next, most urgent first.
+  const todo: { key: string; title: string; body: string; href: string; action: string; img: string | null }[] = [];
+  const img = (p: (typeof all)[number]) => storage.publicUrl(p.poster_path ?? p.photo_path);
+  for (const p of all) {
+    if (p.status === "needs_review" && !p.vendor_approved)
+      todo.push({ key: p.id, title: `Check the ${p.name} model`, body: "Turn it around and approve it, so buyers can see it.", href: `/dashboard/products/${p.id}`, action: "Check it", img: img(p) });
+    else if (p.status === "draft" && p.credit_state === "reserved")
+      todo.push({ key: p.id, title: `New photos for the ${p.name}`, body: "We need clearer photos. Making the new model is free.", href: `/dashboard/products/${p.id}/photos`, action: "Upload photos", img: img(p) });
+    else if (p.status === "draft")
+      todo.push({ key: p.id, title: `Finish the ${p.name}`, body: "Its photos and size are saved. Make the 3D model when you’re ready.", href: `/dashboard/products/${p.id}`, action: "Continue", img: img(p) });
+  }
+  if (vendor.credit_balance === 0)
+    todo.push({ key: "credits", title: "You have no credits left", body: "Buy a credit to make your next 3D listing.", href: "/dashboard/credits", action: "Buy credits", img: null });
+
   return (
     <div>
       {sp.saved === "profile" && (
@@ -53,6 +67,35 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
           </Link>
         </div>
       </div>
+
+      {todo.length > 0 && (
+        <section className="panel mt-6 overflow-clip" aria-labelledby="todo-title">
+          <h2 id="todo-title" className="border-b border-line px-5 py-3 text-[15px] font-semibold">
+            Needs your attention <span className="text-ink-3">{todo.length}</span>
+          </h2>
+          <ul>
+            {todo.slice(0, 4).map((t) => (
+              <li key={t.key} className="flex items-center gap-4 border-b border-line px-5 py-3 last:border-b-0">
+                <span className="stage-floor flex h-12 w-12 shrink-0 items-center justify-center overflow-clip rounded-[var(--r)] border border-line">
+                  {t.img ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={t.img} alt="" className="h-full w-full object-contain p-1" />
+                  ) : (
+                    <span className="figure text-[20px] text-brass">0</span>
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block leading-snug font-semibold sm:truncate">{t.title}</span>
+                  <span className="mt-0.5 block text-[14px] leading-snug text-ink-2 sm:truncate">{t.body}</span>
+                </span>
+                <Link href={t.href} className="btn-out min-h-10 shrink-0 px-4 text-[14px]">
+                  {t.action}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {live.length > 0 && (
         <dl className="mt-6 grid grid-cols-3 border-y border-line">
@@ -116,9 +159,22 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
                       alt=""
                       className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]"
                     />
+                  ) : p.photo_path ? (
+                    // The vendor's own front photo until the 3D model exists.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={storage.publicUrl(p.photo_path)!} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="absolute inset-0 flex items-center justify-center px-4 text-center text-[14px] text-ink-3">
-                      {p.status === "processing" ? "Making the 3D model" : p.status === "live" || p.status === "needs_review" ? "Open to see it in 3D" : "No 3D model yet"}
+                    <span className="absolute inset-0 flex items-center justify-center px-4 text-center text-[14px] text-ink-3">No photos yet</span>
+                  )}
+                  {p.status === "processing" && (
+                    <span className="absolute inset-x-0 bottom-0 bg-floor/85 px-3 py-2 backdrop-blur-sm">
+                      <span className="flex items-center gap-2 text-[13px] font-medium">
+                        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line-strong border-t-brass" aria-hidden="true" />
+                        Making the 3D model
+                      </span>
+                      <span className="mt-1.5 block h-[3px] overflow-hidden rounded-full bg-line">
+                        <span className="block h-full bg-brass-fill" style={{ width: `${Math.max(6, p.job_progress ?? 0)}%` }} />
+                      </span>
                     </span>
                   )}
                   <span className="absolute top-2 left-2">
@@ -126,11 +182,15 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
                   </span>
                 </div>
                 <p className="mt-2.5 leading-snug font-semibold">{p.name}</p>
-                <p className="text-[14px] text-ink-3">
-                  {p.status === "live"
-                    ? `${p.views.toLocaleString("en-NG")} ${p.views === 1 ? "view" : "views"}`
-                    : formatNaira(p.price_ngn) || " "}
+                <p className="text-[13.5px] text-ink-3">
+                  {[p.width_cm, p.depth_cm, p.height_cm].map((v) => (Number.isInteger(v) ? v : v.toFixed(1))).join(" × ")} cm
+                  {p.price_ngn != null ? <span className="ml-2 text-ink-2">{formatNaira(p.price_ngn)}</span> : null}
                 </p>
+                {p.status === "live" && (
+                  <p className="text-[13.5px] text-ink-3">
+                    {p.views.toLocaleString("en-NG")} {p.views === 1 ? "view" : "views"}, {p.chats.toLocaleString("en-NG")} {p.chats === 1 ? "chat" : "chats"}
+                  </p>
+                )}
               </Link>
             </li>
           ))}

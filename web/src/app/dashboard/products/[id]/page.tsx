@@ -16,6 +16,34 @@ import { ActionButton, AutoRefresh, DeleteButton, ShareBox, VisibilityButton } f
 
 const n = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
+const STAGES = ["Photos", "3D model", "Your check", "SeeAm check", "Live"] as const;
+
+/** How far the listing has got: stages before the index are done, the index is current. */
+function stageOf(p: { status: string; vendor_approved: number; current_job_id: string | null }) {
+  if (p.status === "live" || p.status === "hidden") return 5;
+  if (p.status === "needs_review") return p.vendor_approved ? 3 : 2;
+  if (p.status === "processing") return 1;
+  if (p.status === "rejected") return 3;
+  return p.current_job_id ? 0 : 1;
+}
+
+function Progress({ stage, rejected }: { stage: number; rejected: boolean }) {
+  return (
+    <ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="Listing progress">
+      {STAGES.map((label, i) => {
+        const done = i < stage;
+        const now = i === stage;
+        return (
+          <li key={label} aria-current={now ? "step" : undefined}>
+            <span className={`block h-[3px] rounded-full ${done ? "bg-brass-fill" : now ? (rejected ? "bg-bad" : "bg-brass-fill/45") : "bg-line"}`} />
+            <span className={`mt-1.5 block text-[12px] leading-tight ${done ? "text-ink-2" : now ? "font-semibold text-ink" : "text-ink-3"}`}>{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export default async function ProductPage({ params, searchParams }: PageProps<"/dashboard/products/[id]">) {
   const vendor = (await currentVendor())!;
   const { id } = await params;
@@ -120,6 +148,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
             {product.variant ? `, ${product.variant}` : ""}
           </p>
           {product.price_ngn != null && <p className="mt-2 text-[20px] font-semibold text-brass">{formatNaira(product.price_ngn)}</p>}
+          <Progress stage={stageOf(product)} rejected={product.status === "rejected"} />
 
           <dl className="mt-5 grid grid-cols-3 border-y border-line">
             {(

@@ -6,6 +6,8 @@ import { ensureSlug, storeLogo, updateShop } from "@/lib/shop";
 import { storage } from "@/lib/storage";
 import { Logo } from "@/components/Logo";
 import { ShopAvatar } from "@/components/ShopAvatar";
+import { CATEGORIES } from "@/lib/categories";
+import { SHOWCASE } from "@/lib/showcase";
 
 export const metadata: Metadata = { title: "Set up your shop" };
 
@@ -186,12 +188,27 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
                 </li>
               ))}
             </ol>
+            <h2 className="mt-8 text-[17px] font-semibold">What do you sell most?</h2>
+            <p className="mt-1 text-[14.5px] text-ink-2">We’ll open your first listing with the right photo examples.</p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {CATEGORIES.filter((c) => c.id !== "other").map((c) => {
+                const ex = SHOWCASE.find((x) => x.id === c.example);
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/dashboard/products/new?type=${c.id}`}
+                    className="flex min-h-11 items-center gap-2 rounded-full border border-line-strong py-1 pr-4 pl-1.5 text-[14px] font-medium text-ink no-underline hover:border-brass"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {ex && <img src={ex.thumb} alt="" className="h-8 w-8 rounded-full bg-raised object-contain p-0.5" />}
+                    {c.label}
+                  </Link>
+                );
+              })}
+            </div>
             <div className="mt-6 grid gap-2.5">
-              <Link href="/dashboard/products/new" className="btn-brass w-full">
-                Start a listing
-              </Link>
               <Link href="/dashboard" className="btn-out w-full">
-                Go to my dashboard
+                Go to my dashboard first
               </Link>
             </div>
           </>
