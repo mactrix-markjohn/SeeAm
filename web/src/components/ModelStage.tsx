@@ -258,7 +258,7 @@ export function ModelStage({
         </button>
       )}
 
-      {loaded && canAR === false && (
+      {showAR && loaded && canAR === false && (
         <p className="panel mt-3 px-4 py-3 text-[14.5px] text-ink-2">
           Open this link on your phone to place it in your room. Here you can turn it around and zoom.
           {isInAppBrowser() && (
