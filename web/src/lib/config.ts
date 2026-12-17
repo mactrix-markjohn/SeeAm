@@ -60,7 +60,7 @@ export const config = {
   maxModelBytes: 5 * 1024 * 1024,
   targetModelBytes: 3 * 1024 * 1024,
   proportionTolerance: 0.15,
-  maxStretch: 0.4,
+  maxStretch: 0.5,
   freeRegenerations: 1,
   /** "Try another version": the other engines a vendor can try on the same photos, in order. */
   versionVariants: ["hunyuan", "rodin"],

@@ -1,4 +1,4 @@
-import { Document, NodeIO, getBounds } from "@gltf-transform/core";
+import { Document, NodeIO, getBounds, type Scene } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import {
   dedup,
@@ -70,6 +70,41 @@ function getIO(): Promise<NodeIO> {
 }
 
 /**
+ * The product's body: full height, but width and depth ignore the outermost
+ * 1% of the surface on each side, so loose straps, cables and stray bits
+ * lying beside it don't count as its size. Vendors measure the body.
+ */
+export function bodyBounds(scene: Scene, trim = 0.01): { min: number[]; max: number[] } {
+  const full = getBounds(scene);
+  const xs: number[] = [];
+  const zs: number[] = [];
+  const v = [0, 0, 0];
+  scene.traverse((node) => {
+    const mesh = node.getMesh();
+    if (!mesh) return;
+    const m = node.getWorldMatrix();
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute("POSITION");
+      if (!pos) continue;
+      for (let i = 0; i < pos.getCount(); i++) {
+        pos.getElement(i, v);
+        xs.push(m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12]);
+        zs.push(m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14]);
+      }
+    }
+  });
+  if (xs.length < 200) return full;
+  const f64 = (a: number[]) => Float64Array.from(a).sort();
+  const sx = f64(xs);
+  const sz = f64(zs);
+  const at = (a: Float64Array, p: number) => a[Math.round(p * (a.length - 1))];
+  return {
+    min: [at(sx, trim), full.min[1], at(sz, trim)],
+    max: [at(sx, 1 - trim), full.max[1], at(sz, 1 - trim)],
+  };
+}
+
+/**
  * Base turn from TRIPO_FRONT_AXIS, plus 90° when that makes the footprint fit
  * the vendor's width:depth better. Square-ish items keep the base turn.
  * Front/back (180°) can't be told from the box; admins fix that with "Rotate".
@@ -94,7 +129,7 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
   // Turn the model so its front faces +Z, before measuring it. Tripo's
   // single-image and multiview models don't lie the same way, so pick the
   // quarter turn whose footprint matches the entered width:depth best.
-  const turnDeg = autoTurnDeg(getBounds(scene), dims) + extraTurnDeg;
+  const turnDeg = autoTurnDeg(bodyBounds(scene), dims) + extraTurnDeg;
   const turn = turnDeg * (Math.PI / 180);
   const orient = doc.createNode("SeeAmOrient");
   for (const child of scene.listChildren()) {
@@ -104,7 +139,7 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
   orient.setRotation([0, Math.sin(turn / 2), 0, Math.cos(turn / 2)]);
   scene.addChild(orient);
 
-  const { min, max } = getBounds(scene);
+  const { min, max } = bodyBounds(scene);
   const raw: [number, number, number] = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
   if (raw.some((v) => !(v > 0))) throw new Error("Model has empty bounds");
 
@@ -118,7 +153,7 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
   const base = axis[1];
   const deviation = axis.map((s) => Math.abs(s / base - 1)) as [number, number, number];
   // Stretch each axis to the vendor's measurements (true size is the promise).
-  // Over 15% gets flagged for review; over 40% means the model or the
+  // Over 15% gets flagged for review; over config.maxStretch means the model or the
   // measurements are badly wrong, so keep proportions instead of distorting.
   const stretchOk = deviation.every((d) => d <= config.maxStretch);
   const scale: [number, number, number] = stretchOk ? axis : [base, base, base];
@@ -133,7 +168,7 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
   root.setScale(scale);
   root.setTranslation([-cx * scale[0], -min[1] * scale[1], -cz * scale[2]]);
 
-  const after = getBounds(scene);
+  const after = bodyBounds(scene);
   return {
     rawSizeM: raw,
     finalSizeCm: [0, 1, 2].map((i) => round((after.max[i] - after.min[i]) * 100)) as [
