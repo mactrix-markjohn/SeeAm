@@ -19,7 +19,7 @@ env:
     value: "20000"
   # Model for new listings (see src/lib/variants.ts). Falls back to Tripo H3.1 without FAL_KEY.
   - variable: DEFAULT_VARIANT
-    value: rodin
+    value: h35-fal
   - variable: TRIPO_TEXTURE_VERSION
     value: v3.5-20260815
   - variable: TRIPO_DELIGHT

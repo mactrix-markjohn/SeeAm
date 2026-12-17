@@ -43,8 +43,8 @@ export const VARIANTS: Variant[] = [
   },
   {
     key: "h35-fal",
-    label: "Tripo H3.5 (via fal)",
-    note: "Tripo H3.5 billed through fal.ai. fal doesn't offer Tripo's lighting removal.",
+    label: "Tripo H3.5 via fal (default)",
+    note: "The default for new listings: Tripo H3.5 billed through fal.ai. Kept the true colours and shape best in vendor tests.",
     price: "$0.40 on fal",
     estUsd: 0.4,
     // fal's Tripo endpoint takes image_urls in [front, left, back, right] order.
@@ -68,8 +68,8 @@ export const VARIANTS: Variant[] = [
   },
   {
     key: "rodin",
-    label: "Hyper3D Rodin Gen-2.5 (default)",
-    note: "The default for new listings: Rodin with texture lighting removal, via fal.ai.",
+    label: "Hyper3D Rodin Gen-2.5",
+    note: "Rodin with texture lighting removal, via fal.ai. Can change colours and lose detail.",
     price: "$0.40 on fal",
     estUsd: 0.4,
     params: {

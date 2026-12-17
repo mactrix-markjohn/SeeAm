@@ -26,7 +26,7 @@ export const config = {
   /** Meshes above this are simplified before compression (mobile budget). */
   maxFaces: Number(env("MAX_FACES", "60000")),
   /** Which compare variant new listings use (see variants.ts). */
-  defaultVariant: env("DEFAULT_VARIANT", "rodin"),
+  defaultVariant: env("DEFAULT_VARIANT", "h35-fal"),
   /** Used when the default needs fal and FAL_KEY is missing. */
   fallbackVariant: env("FALLBACK_VARIANT", "h31-delight"),
   tripoApiBase: env("TRIPO_API_BASE", "https://openapi.tripo3d.ai"),
