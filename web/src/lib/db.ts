@@ -135,7 +135,9 @@ export type ModelJob = {
   id: string;
   product_id: string;
   /** "experiment" jobs come from admin model comparisons and never change the listing by themselves */
-  kind?: "listing" | "experiment";
+  kind?: "listing" | "experiment" | "version";
+  /** For "version" jobs: the listing job whose photos it was made from */
+  base_job_id?: string | null;
   variant_key?: string | null;
   variant_label?: string | null;
   /** JSON of the Tripo parameters used */

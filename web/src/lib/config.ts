@@ -62,4 +62,8 @@ export const config = {
   proportionTolerance: 0.15,
   maxStretch: 0.4,
   freeRegenerations: 1,
+  /** "Try another version": the other engines a vendor can try on the same photos, in order. */
+  versionVariants: ["hunyuan", "rodin"],
+  /** Extra versions per listing, included in the price. */
+  maxVersions: 2,
 };

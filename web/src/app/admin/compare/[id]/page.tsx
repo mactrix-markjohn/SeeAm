@@ -77,7 +77,7 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
 
   const all = await list<ModelJob>(col.jobs().where("product_id", "==", id));
   const baseline = all
-    .filter((j) => j.kind !== "experiment" && j.status === "done")
+    .filter((j) => (!j.kind || j.kind === "listing") && j.status === "done")
     .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
   const experiments = await experimentJobs(id);
   const rows = [
