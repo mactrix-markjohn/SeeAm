@@ -82,7 +82,7 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
   const experiments = await experimentJobs(id);
   const rows = [
     ...(baseline ? [{ job: baseline, label: "Listing model", note: "The model made when the listing was created." }] : []),
-    ...experiments.map((j) => ({ job: j, label: VARIANTS.find((v) => v.key === j.variant_key)?.label ?? j.variant_label ?? "Variant", note: VARIANTS.find((v) => v.key === j.variant_key)?.note ?? "" })),
+    ...experiments.map((j) => ({ job: j, label: VARIANTS.find((v) => v.key === j.variant_key)?.label ?? j.variant_label?.replace(/\s*\(default\)$/, "") ?? "Variant", note: VARIANTS.find((v) => v.key === j.variant_key)?.note ?? "" })),
   ];
   const running = experiments.some((j) => ACTIVE.includes(j.status));
   const done = new Set(experiments.filter((j) => j.status !== "failed").map((j) => j.variant_key));
