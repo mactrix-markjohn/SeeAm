@@ -93,16 +93,19 @@ export function DeleteButton({ productId }: { productId: string }) {
 
 export function ShareBox({
   url,
+  arUrl,
   productName,
   qrDataUrl,
   pageHref,
 }: {
   url: string;
+  arUrl: string;
   productName: string;
   qrDataUrl: string;
   pageHref: string;
 }) {
   const [copied, setCopied] = useState(false);
+  const [arCopied, setArCopied] = useState(false);
   const waText = encodeURIComponent(`See the ${productName} in your own room, at real size: ${url}`);
   return (
     <section className="mt-6">
@@ -120,7 +123,24 @@ export function ShareBox({
           <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
         </button>
       </div>
-      <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+      <h3 className="mt-5 text-[15px] font-semibold">Room link</h3>
+      <p className="mt-1 text-[14px] text-ink-2">
+        Opens straight in the buyer’s room on their phone, at real size. Good for posts and Status.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <input readOnly value={arUrl} className="field min-w-0 text-[14.5px]" onFocus={(e) => e.target.select()} aria-label="Room link" />
+        <button
+          className="btn-out shrink-0 px-4"
+          onClick={async () => {
+            await navigator.clipboard.writeText(arUrl);
+            setArCopied(true);
+            setTimeout(() => setArCopied(false), 2000);
+          }}
+        >
+          <span aria-live="polite">{arCopied ? "Copied" : "Copy"}</span>
+        </button>
+      </div>
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
         <a href={`https://wa.me/?text=${waText}`} target="_blank" rel="noopener" className="btn-brass">
           Share on WhatsApp
         </a>

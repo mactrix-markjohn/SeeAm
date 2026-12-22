@@ -359,10 +359,12 @@ export default async function ProductPage({
                 ))}
               </ol>
               {product.vendor_approved ? (
-                <p className="mt-4 rounded-[var(--r)] bg-ok-soft px-4 py-3 text-[14.5px] text-ok">
-                  You approved this model. Our team gives it a final check,
-                  usually within a few hours.
-                </p>
+                <div className="mt-4">
+                  <ActionButton
+                    url={`/api/products/${product.id}/approve`}
+                    label="Publish now"
+                  />
+                </div>
               ) : (
                 <div className="mt-4 grid gap-2.5">
                   <ActionButton
@@ -428,6 +430,7 @@ export default async function ProductPage({
           {product.status === "live" && shareUrl && (
             <ShareBox
               url={shareUrl}
+              arUrl={shareUrl.replace("/p/", "/ar/")}
               productName={product.name}
               pageHref={productUrl(vendor, product)}
               qrDataUrl={await QRCode.toDataURL(shareUrl, {

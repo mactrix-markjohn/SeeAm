@@ -24,6 +24,8 @@ type Props = {
   capturePosterUrl?: string;
   /** Show the "See it in your room" button under the tile. */
   showAR?: boolean;
+  /** Start AR as soon as the model loads (the room link). */
+  autoAR?: boolean;
   className?: string;
   /** Extra content laid over the tile (chips). */
   children?: React.ReactNode;
@@ -85,6 +87,7 @@ export function ModelStage({
   eager,
   capturePosterUrl,
   showAR = true,
+  autoAR = false,
   className = "",
   children,
 }: Props) {
@@ -96,7 +99,16 @@ export function ModelStage({
   const [arFailed, setArFailed] = useState(false);
   const [howTo, setHowTo] = useState(false);
   const wantAR = useRef(false);
+  const autoTried = useRef(false);
   const interacted = useRef(false);
+
+  // The room link: load the model at once and open AR when it is ready.
+  useEffect(() => {
+    if (!autoAR || autoTried.current) return;
+    autoTried.current = true;
+    wantAR.current = true;
+    setRequested(true);
+  }, [autoAR]);
 
   useEffect(() => {
     if (!requested && !eager && !shouldAutoLoad(modelBytes)) return;
@@ -133,7 +145,8 @@ export function ModelStage({
       }
       if (wantAR.current && el.canActivateAR) {
         wantAR.current = false;
-        el.activateAR?.().catch(() => setArFailed(true));
+        // A browser may refuse AR without a tap; the room button is still there.
+        el.activateAR?.().catch(() => !autoAR && setArFailed(true));
       }
     };
     const onCamera = (e: Event) => {
@@ -156,7 +169,7 @@ export function ModelStage({
       el.removeEventListener("camera-change", onCamera);
       el.removeEventListener("ar-status", onAR);
     };
-  }, [ready, trackProductId, capturePosterUrl]);
+  }, [ready, trackProductId, capturePosterUrl, autoAR]);
 
   function startAR() {
     const el = ref.current;

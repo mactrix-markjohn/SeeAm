@@ -51,8 +51,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ShopperProductPage({ params }: Props) {
+export default async function ShopperProductPage({ params, searchParams }: Props) {
   const { vendor: vs, product: ps } = await params;
+  const autoAR = (await searchParams).ar === "1";
   const d = await liveProductBySlugs(vs, ps);
   if (!d || !d.job?.optimised_glb_path) {
     const any = await productBySlugs(vs, ps);
@@ -93,6 +94,7 @@ export default async function ShopperProductPage({ params }: Props) {
             modelBytes={job.file_size}
             trackProductId={product.id}
             showAR={false}
+            autoAR={autoAR}
           />
         </div>
 

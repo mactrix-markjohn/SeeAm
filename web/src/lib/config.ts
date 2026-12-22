@@ -63,6 +63,8 @@ export const config = {
   /** Stretch each axis to the measurements up to this much; past it the shape is kept. */
   maxStretch: 0.2,
   freeRegenerations: 1,
+  /** Listings wait for an admin check after the vendor approves (off: they go live at once). */
+  adminReview: env("ADMIN_REVIEW", "0") === "1",
   /** "Try another version": the other engines a vendor can try on the same photos, in order. */
   versionVariants: ["hunyuan", "rodin"],
   /** Extra versions per listing, included in the price. */

@@ -404,7 +404,7 @@ export async function maybeGoLive(productId: string) {
   if (
     p &&
     p.vendor_approved &&
-    p.admin_approved &&
+    (p.admin_approved || !config.adminReview) &&
     p.status === "needs_review"
   ) {
     await setProduct(p.id, {
