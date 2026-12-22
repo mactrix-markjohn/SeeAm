@@ -358,6 +358,22 @@ export default async function ProductPage({
                   </li>
                 ))}
               </ol>
+              {report && (
+                <p className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[var(--r)] border border-line px-4 py-3 text-[14.5px]">
+                  <span>
+                    <span className="text-ink-3">In the room: </span>
+                    <span className="font-semibold">
+                      {n(w)} wide × {n(d)} deep × {n(h)} high, cm
+                    </span>
+                  </span>
+                  <Link
+                    href={`/dashboard/products/${product.id}/edit`}
+                    className="text-[14px] font-semibold text-brass underline"
+                  >
+                    Change the size
+                  </Link>
+                </p>
+              )}
               {product.vendor_approved ? (
                 <div className="mt-4">
                   <ActionButton

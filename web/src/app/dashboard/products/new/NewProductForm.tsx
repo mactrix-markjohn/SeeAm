@@ -279,7 +279,7 @@ export function NewProductForm({ credits, initialCategory }: { credits: number; 
       <section hidden={step !== 1} className="mt-6">
         <div>
           <h1 className="cond text-[46px] sm:text-[56px]">Its real size</h1>
-          <p className="mt-3 text-[15.5px] text-ink-2">Measure with a tape. These numbers set the size buyers see in their room.</p>
+          <p className="mt-3 text-[15.5px] text-ink-2">Measure the full product with a tape, including handles, lids and legs. Buyers see it at this size in their room.</p>
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">

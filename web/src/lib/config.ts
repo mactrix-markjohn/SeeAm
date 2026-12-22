@@ -60,8 +60,6 @@ export const config = {
   maxModelBytes: 5 * 1024 * 1024,
   targetModelBytes: 3 * 1024 * 1024,
   proportionTolerance: 0.15,
-  /** Stretch each axis to the measurements up to this much; past it the shape is kept. */
-  maxStretch: 0.2,
   freeRegenerations: 1,
   /** Listings wait for an admin check after the vendor approves (off: they go live at once). */
   adminReview: env("ADMIN_REVIEW", "0") === "1",

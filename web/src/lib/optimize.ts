@@ -149,15 +149,13 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
     dims.depthCm / 100,
   ];
   const axis = target.map((t, i) => t / raw[i]) as [number, number, number];
-  // Height is the easiest measurement to get right, so it anchors the scale.
-  const base = axis[1];
+  // One scale for all three axes, so the product keeps the exact shape from
+  // the photos. Vendors measure the body and leave out handles, knobs and
+  // lids, which the model includes, so the model is never smaller than any
+  // measurement: the largest ratio wins.
+  const base = Math.max(...axis);
   const deviation = axis.map((s) => Math.abs(s / base - 1)) as [number, number, number];
-  // Small differences are stretched to the vendor's measurements. Past
-  // config.maxStretch the photos and the numbers disagree (handles left out,
-  // a guessed depth), and stretching would warp the product, so keep its
-  // shape and size it by height.
-  const stretchOk = deviation.every((d) => d <= config.maxStretch);
-  const scale: [number, number, number] = stretchOk ? axis : [base, base, base];
+  const scale: [number, number, number] = [base, base, base];
 
   const root = doc.createNode("SeeAmRoot");
   scene.removeChild(orient);
@@ -180,7 +178,7 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
     targetCm: [dims.widthCm, dims.heightCm, dims.depthCm],
     axisScale: scale.map(round4) as [number, number, number],
     deviation: deviation.map(round4) as [number, number, number],
-    mode: stretchOk ? "per-axis" : "uniform",
+    mode: "uniform",
   };
 }
 
@@ -243,8 +241,7 @@ export async function optimiseModel(raw: Uint8Array, dims: Dimensions, turnDeg =
   if (!result) throw new Error("Optimisation produced no output");
 
   if (result.glb.byteLength > config.maxModelBytes) flags.push("file_too_large");
-  if (result.report.mode === "uniform") flags.push("proportion_mismatch");
-  else if (result.report.deviation.some((d) => d > config.proportionTolerance)) flags.push("stretched_to_size");
+  if (result.report.deviation.some((d) => d > config.proportionTolerance)) flags.push("size_differs_from_entry");
 
   return {
     glb: result.glb,
