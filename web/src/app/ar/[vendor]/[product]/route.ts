@@ -21,6 +21,7 @@ export async function GET(req: Request, ctx: RouteContext<"/ar/[vendor]/[product
 
   const page = `${origin}${productUrl(d.vendor, d.product)}`;
   const ua = req.headers.get("user-agent") ?? "";
+  const dbg = { "X-Seeam-Debug": JSON.stringify([...req.headers.keys()]).slice(0, 600) + "|" + ua.slice(0, 120) };
   if (/Android/i.test(ua)) {
     const params = new URLSearchParams({
       file: `${origin}${glb}`,
@@ -35,5 +36,5 @@ export async function GET(req: Request, ctx: RouteContext<"/ar/[vendor]/[product
       `S.browser_fallback_url=${encodeURIComponent(page)};end;`;
     return new Response(null, { status: 302, headers: { Location: intent, ...NO_STORE } });
   }
-  return new Response(null, { status: 302, headers: { Location: `${page}?ar=1`, ...NO_STORE } });
+  return new Response(null, { status: 302, headers: { Location: `${page}?ar=1`, ...NO_STORE, ...dbg } });
 }
