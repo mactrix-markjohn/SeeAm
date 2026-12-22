@@ -222,9 +222,10 @@ async function submit(
   } catch (err) {
     const e = err as ProviderError;
     if (e.kind === "balance") {
-      // Our Tripo account is empty: not the vendor's fault, refund and alert.
-      console.error("[pipeline] TRIPO BALANCE TOO LOW");
-      await failJob(job, "Tripo balance too low. Top up Tripo credits.");
+      // Our provider account is empty: not the vendor's fault, refund and alert.
+      const who = job.provider === "fal" ? "fal.ai" : "Tripo";
+      console.error(`[pipeline] ${who.toUpperCase()} BALANCE TOO LOW`);
+      await failJob(job, `${who} balance too low. Top up ${who} credits.`);
     } else {
       await failJob(job, e.message);
     }
