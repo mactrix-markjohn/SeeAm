@@ -152,9 +152,10 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
   // Height is the easiest measurement to get right, so it anchors the scale.
   const base = axis[1];
   const deviation = axis.map((s) => Math.abs(s / base - 1)) as [number, number, number];
-  // Stretch each axis to the vendor's measurements (true size is the promise).
-  // Over 15% gets flagged for review; over config.maxStretch means the model or the
-  // measurements are badly wrong, so keep proportions instead of distorting.
+  // Small differences are stretched to the vendor's measurements. Past
+  // config.maxStretch the photos and the numbers disagree (handles left out,
+  // a guessed depth), and stretching would warp the product, so keep its
+  // shape and size it by height.
   const stretchOk = deviation.every((d) => d <= config.maxStretch);
   const scale: [number, number, number] = stretchOk ? axis : [base, base, base];
 
@@ -231,10 +232,10 @@ async function encode(raw: Uint8Array, dims: Dimensions, textureSize: number, tu
 export async function optimiseModel(raw: Uint8Array, dims: Dimensions, turnDeg = 0): Promise<OptimiseResult> {
   const flags: string[] = [];
   let result: Awaited<ReturnType<typeof encode>> | null = null;
-  let textureSize = 1024;
+  let textureSize = 2048;
 
   // GN-5: shrink textures until the file fits the target size.
-  for (const size of [1024, 768, 512]) {
+  for (const size of [2048, 1536, 1024, 768]) {
     textureSize = size;
     result = await encode(raw, dims, size, turnDeg);
     if (result.glb.byteLength <= config.targetModelBytes) break;

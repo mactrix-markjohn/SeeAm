@@ -45,10 +45,20 @@ export const VARIANTS: Variant[] = [
     key: "h35-fal",
     label: "Tripo H3.5 via fal (default)",
     note: "The default for new listings: Tripo H3.5 billed through fal.ai. Kept the true colours and shape best in vendor tests.",
-    price: "$0.40 on fal",
-    estUsd: 0.4,
+    price: "$0.65 on fal",
+    estUsd: 0.65,
     // fal's Tripo endpoint takes image_urls in [front, left, back, right] order.
-    params: { provider: "fal", fal_model: "tripo3d/h3.5/multiview-to-3d", texture: true, pbr: false, face_limit: 20000 },
+    // Same quality as Tripo's own site (detailed mesh, detailed texture, PBR);
+    // the optimiser then trims it to the phone budget.
+    params: {
+      provider: "fal",
+      fal_model: "tripo3d/h3.5/multiview-to-3d",
+      texture: true,
+      pbr: true,
+      geometry_quality: "detailed",
+      texture_quality: "detailed",
+      face_limit: 300000,
+    },
   },
   {
     key: "h31-ultra",

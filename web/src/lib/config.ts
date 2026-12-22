@@ -24,7 +24,7 @@ export const config = {
   /** Remove photo backgrounds on upload (needs FAL_KEY). */
   removeBackground: env("REMOVE_BACKGROUND", "1") === "1",
   /** Meshes above this are simplified before compression (mobile budget). */
-  maxFaces: Number(env("MAX_FACES", "60000")),
+  maxFaces: Number(env("MAX_FACES", "120000")),
   /** Which compare variant new listings use (see variants.ts). */
   defaultVariant: env("DEFAULT_VARIANT", "h35-fal"),
   /** Used when the default needs fal and FAL_KEY is missing. */
@@ -60,7 +60,8 @@ export const config = {
   maxModelBytes: 5 * 1024 * 1024,
   targetModelBytes: 3 * 1024 * 1024,
   proportionTolerance: 0.15,
-  maxStretch: 0.5,
+  /** Stretch each axis to the measurements up to this much; past it the shape is kept. */
+  maxStretch: 0.2,
   freeRegenerations: 1,
   /** "Try another version": the other engines a vendor can try on the same photos, in order. */
   versionVariants: ["hunyuan", "rodin"],
