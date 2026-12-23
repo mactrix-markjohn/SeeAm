@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentVendor } from "@/lib/auth";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, sizeSide } from "@/lib/categories";
 import { col, getById, nowIso, type ModelJob, type Product } from "@/lib/db";
 import { reoptimise, setProduct } from "@/lib/pipeline";
 
@@ -83,6 +83,11 @@ export default async function EditListingPage({
   const err = (await searchParams).error;
   const error = typeof err === "string" ? ERRORS[err] : undefined;
   const hasModel = !!product.current_job_id;
+  const side = sizeSide(product.category, {
+    width: product.width_cm,
+    height: product.height_cm,
+    depth: product.depth_cm,
+  });
 
   return (
     <div className="mx-auto max-w-lg">
@@ -183,7 +188,8 @@ export default async function EditListingPage({
           <p className="field-label">Size</p>
           <p className="field-hint mb-3">
             Measure the full product with a tape, including handles, lids and
-            legs.
+            legs. The {side} sets the size of the 3D model and the other sides
+            follow in proportion.
             {hasModel && " Saving a new size resizes the 3D model for free."}
           </p>
           <>

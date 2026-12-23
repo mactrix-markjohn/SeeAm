@@ -13,6 +13,7 @@ import {
 import draco3d from "draco3dgltf";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
+import type { Side } from "./categories";
 import { config } from "./config";
 
 /**
@@ -26,18 +27,13 @@ import { config } from "./config";
  *   guaranteed. Revisit after the phase 0 device tests.
  */
 
-export type Dimensions = { heightCm: number; widthCm: number; depthCm: number };
+export type Dimensions = { heightCm: number; widthCm: number; depthCm: number; sizeFrom?: Side };
 
 /**
  * Tripo outputs face +X; the AR viewers expect the front on +Z. The base turn
  * comes from TRIPO_FRONT_AXIS and an admin can add 90° steps per product.
  */
 const FRONT_AXIS_TURN: Record<string, number> = { "+z": 0, "+x": -90, "-z": 180, "-x": 90 };
-
-/** A side under this share of the longest one is too thin to set the scale. */
-const THIN_SIDE = 0.15;
-/** How far the sides may disagree and still be brought to the entered size. */
-const MAX_SPREAD = 1.35;
 
 export type ScaleReport = {
   rawSizeM: [number, number, number];
@@ -47,6 +43,8 @@ export type ScaleReport = {
   /** How far each final side is from the entered one (0 = exactly as entered). */
   deviation: [number, number, number];
   mode: "per-axis" | "uniform";
+  /** The side the scale came from (missing on models made before this rule). */
+  sizedFrom?: Side;
 };
 
 export type OptimiseResult = {
@@ -127,7 +125,7 @@ export function autoTurnDeg(bounds: { min: number[]; max: number[] }, dims: Dime
   return err(1 / keepX) < err(keepX) ? base + 90 : base;
 }
 
-/** Rescale so the bounding box matches the vendor's measurements, then sit it on the floor. */
+/** Scale the model from the vendor's measurement of one side, then sit it on the floor. */
 export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDeg = 0): ScaleReport {
   const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
   if (!scene) throw new Error("Model has no scene");
@@ -155,24 +153,12 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
     dims.depthCm / 100,
   ];
   const axis = target.map((t, i) => t / raw[i]) as [number, number, number];
-  // The size the vendor enters is the size customers see. Models from photos
-  // are often a few percent off in one direction, so each side is brought to
-  // its measurement.
-  //
-  // When the sides disagree by more than MAX_SPREAD the numbers don't fit the
-  // photos (a pot measured without its handles), and forcing them would squash
-  // the product. Then it keeps its shape, no side smaller than entered, and the
-  // vendor is told which measurement to check. Thin sides (a painting's 4 cm
-  // depth) don't count here: a few millimetres would decide everything.
-  const largest = Math.max(...target);
-  const main = axis.filter((_, i) => target[i] >= largest * THIN_SIDE);
-  const base = Math.max(...main);
-  const fits = base / Math.min(...main) <= MAX_SPREAD;
-  const scale = axis.map((s, i) => {
-    if (target[i] < largest * THIN_SIDE) return Math.min(base * 2, Math.max(base / 2, s));
-    return fits ? s : base;
-  }) as [number, number, number];
-  const deviation = axis.map((s, i) => Math.abs(scale[i] / s - 1)) as [number, number, number];
+  // One scale for the whole product, set by one side (see sizeSide), so it is
+  // never stretched and that side comes out exactly as entered.
+  const sizedFrom = dims.sizeFrom ?? "height";
+  const base = axis[{ width: 0, height: 1, depth: 2 }[sizedFrom]];
+  const deviation = axis.map((s) => Math.abs(base / s - 1)) as [number, number, number];
+  const scale: [number, number, number] = [base, base, base];
 
   const root = doc.createNode("SeeAmRoot");
   scene.removeChild(orient);
@@ -195,7 +181,8 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
     targetCm: [dims.widthCm, dims.heightCm, dims.depthCm],
     axisScale: scale.map(round4) as [number, number, number],
     deviation: deviation.map(round4) as [number, number, number],
-    mode: fits ? "per-axis" : "uniform",
+    mode: "uniform",
+    sizedFrom,
   };
 }
 

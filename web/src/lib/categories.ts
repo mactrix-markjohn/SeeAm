@@ -1,11 +1,15 @@
 /** Product categories with measurement guidance for each axis (DM-2). */
 
+export type Side = "width" | "height" | "depth";
+
 export type Category = {
   id: string;
   label: string;
   height: string;
   width: string;
   depth: string;
+  /** The side that sets the model's size; the other two follow in proportion. "longest" = whichever is biggest. */
+  sizeFrom: Side | "longest";
   /** Shiny, transparent or thin items that often model badly */
   riskNote?: string;
   /** The photo-guide example (lib/showcase id) whose photos show what to take. */
@@ -20,6 +24,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "bag",
     label: "Bag",
+    sizeFrom: "height",
     height: "Bottom to the top of the handles, standing up",
     width: "Across the bottom, side to side",
     depth: "Front to back at the bottom",
@@ -29,6 +34,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "shoe",
     label: "Shoe",
+    sizeFrom: "width",
     height: "Ground to the top of the heel collar",
     width: "Heel to toe, the full length of the sole",
     depth: "Across the widest part of the sole",
@@ -39,6 +45,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "bed",
     label: "Bed",
+    sizeFrom: "width",
     height: "Floor to the top of the headboard",
     width: "Side to side across the frame",
     depth: "Foot of the frame to the back of the headboard",
@@ -49,6 +56,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "sofa",
     label: "Sofa / couch",
+    sizeFrom: "width",
     height: "Floor to the top of the back cushion",
     width: "Arm to arm, the full length",
     depth: "Front of the seat to the back",
@@ -58,6 +66,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "chair",
     label: "Chair / stool",
+    sizeFrom: "height",
     height: "Floor to the top of the backrest",
     width: "Widest point, side to side (often the armrests)",
     depth: "Front edge of the seat to the back of the legs",
@@ -67,6 +76,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "table",
     label: "Table / desk",
+    sizeFrom: "width",
     height: "Floor to the tabletop",
     width: "Longest side of the top",
     depth: "Shorter side of the top",
@@ -77,6 +87,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "cabinet",
     label: "Cabinet / shelf / wardrobe",
+    sizeFrom: "height",
     height: "Floor to the highest point",
     width: "Side to side across the front",
     depth: "Front to back",
@@ -86,6 +97,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "electronics",
     label: "TV / speaker / electronics",
+    sizeFrom: "width",
     height: "From the table to the top, on its stand",
     width: "Edge to edge across the front",
     depth: "Front to back, stand included",
@@ -96,6 +108,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "kitchen",
     label: "Kitchen appliance",
+    sizeFrom: "height",
     height: "From the counter to the highest point, lid on",
     width: "Side to side across the base",
     depth: "Front to back, handle included",
@@ -105,6 +118,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "decor",
     label: "Décor / vase / lamp",
+    sizeFrom: "height",
     height: "Base to the highest point",
     width: "Widest point side to side",
     depth: "Widest point front to back",
@@ -115,6 +129,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "plant",
     label: "Plant / planter",
+    sizeFrom: "height",
     height: "Floor to the tallest leaf",
     width: "Across the leaves at their widest",
     depth: "Front to back across the leaves",
@@ -124,6 +139,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "other",
     label: "Other",
+    sizeFrom: "longest",
     height: "Base to the highest point",
     width: "Widest point side to side",
     depth: "Widest point front to back",
@@ -133,6 +149,18 @@ export const CATEGORIES: Category[] = [
 
 export const categoryById = (id: string) =>
   CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[CATEGORIES.length - 1];
+
+/**
+ * The one measurement a model is scaled from. Models from photos keep the
+ * product's true proportions, so one side is enough and the others follow.
+ * A side much thinner than the longest one (a rug's height, a painting's
+ * depth) never decides: being a few millimetres out there would change everything.
+ */
+export function sizeSide(categoryId: string, size: Record<Side, number>): Side {
+  const longest = (["height", "width", "depth"] as const).reduce((a, b) => (size[b] > size[a] ? b : a));
+  const from = categoryById(categoryId).sizeFrom;
+  return from === "longest" || size[from] < size[longest] * 0.15 ? longest : from;
+}
 
 /** Tripo multiview accepts these four views. Front is required. */
 export const ANGLES = [

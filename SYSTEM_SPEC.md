@@ -113,7 +113,7 @@ Gets a WhatsApp message  ◄─────────────────�
 | Extras | A paid credit includes 1 second version from the same photos; remakes with new photos cost 1 credit |
 | Platform failures | Always free to retry; the credit stays reserved |
 | Daily cap | 10 generations per vendor per day (admin comparisons don't count) |
-| Size accuracy | The final size is the entered size. If the sides disagree with the photos by more than 35%, the model keeps its shape and the vendor is told which measurement to check. Sides under 15% of the longest never decide the scale |
+| Size accuracy | The model is scaled from one side, chosen by category (the longest for Other), and the other sides follow in proportion, never stretched. A side over 15% away from the entered number shows the vendor a note |
 | Model limits | Under 5 MB (aim 2 to 3 MB); simplified above 60,000 faces |
 | Review | Every model is checked by an admin during the pilot (RV-2); later optional per trusted vendor (RV-4) |
 | Room view | Fixed scale; shoppers can't resize the product (DM-6) |

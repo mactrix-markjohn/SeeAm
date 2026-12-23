@@ -101,7 +101,8 @@ export default async function ProductPage({
     product.height_cm,
     product.depth_cm,
   ];
-  // Only when the entered numbers can't fit the photos (see rescaleToDimensions).
+  // A side far from what was entered means one of the measurements is likely wrong.
+  // Thin sides are skipped: a few millimetres there look like a big difference.
   const sizeOff = report
     ? (["wide", "high", "deep"] as const)
         .map((side, i) => ({
@@ -110,7 +111,7 @@ export default async function ProductPage({
           shown: report.finalSizeCm[i],
           off: Math.abs(report.finalSizeCm[i] / report.targetCm[i] - 1),
         }))
-        .filter((s) => s.off > 0.15)
+        .filter((s) => s.off > 0.15 && s.entered > Math.max(...report.targetCm) * 0.15)
         .sort((a, b) => b.off - a.off)[0]
     : undefined;
   const remakeHref = `/dashboard/products/${product.id}/photos`;
@@ -388,12 +389,17 @@ export default async function ProductPage({
                   >
                     Change the size
                   </Link>
+                  {report.sizedFrom && (
+                    <span className="basis-full text-[14px] text-ink-2">
+                      Sized from the {report.sizedFrom} you entered. The other
+                      sides follow the product’s real shape.
+                    </span>
+                  )}
                   {sizeOff && (
                     <span className="basis-full text-[14px] text-warn">
-                      You entered {n(sizeOff.entered)} cm {sizeOff.side}, but in
-                      your photos it looks like about {n(sizeOff.shown)} cm.
-                      Measure it again, including any handles or lids, then
-                      change the size.
+                      You entered {n(sizeOff.entered)} cm {sizeOff.side}, but it
+                      comes out at {n(sizeOff.shown)} cm. Check your
+                      measurements, including any handles or lids.
                     </span>
                   )}
                 </p>

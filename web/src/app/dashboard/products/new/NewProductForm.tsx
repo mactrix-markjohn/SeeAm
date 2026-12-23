@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ANGLES, CATEGORIES, categoryById, type AngleId } from "@/lib/categories";
+import { ANGLES, CATEGORIES, categoryById, sizeSide, type AngleId } from "@/lib/categories";
 import { preparePhoto, uploadWithRetry, type PreparedPhoto } from "@/lib/client-photo";
 import { SHOWCASE } from "@/lib/showcase";
 
@@ -35,6 +35,8 @@ export function NewProductForm({ credits, trial, initialCategory }: { credits: n
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cat = categoryById(category);
+  const driver = sizeSide(category, { width: Number(dims.width), height: Number(dims.height), depth: Number(dims.depth) });
+  const driverKnown = cat.sizeFrom !== "longest" || DIMS.every(([d]) => Number(dims[d]) > 0);
   const photoCount = Object.keys(photos).length;
   const busy = progress !== null;
 
@@ -279,7 +281,7 @@ export function NewProductForm({ credits, trial, initialCategory }: { credits: n
       <section hidden={step !== 1} className="mt-6">
         <div>
           <h1 className="cond text-[46px] sm:text-[56px]">Its real size</h1>
-          <p className="mt-3 text-[15.5px] text-ink-2">Measure the full product with a tape, including handles, lids and legs. Buyers see it at this size in their room.</p>
+          <p className="mt-3 text-[15.5px] text-ink-2">Measure the full product with a tape, including handles, lids and legs. {cat.sizeFrom === "longest" ? "The longest side" : `The ${driver}`} sets its size in the buyer’s room, so measure that one most carefully.</p>
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -310,7 +312,10 @@ export function NewProductForm({ credits, trial, initialCategory }: { credits: n
             <div key={d} className="group border-b border-line py-3 focus-within:border-brass">
               <div className="flex items-center justify-between gap-3">
                 <label htmlFor={d} className="min-w-0 flex-1">
-                  <span className="block text-[15px] text-ink-2">{label}</span>
+                  <span className="block text-[15px] text-ink-2">
+                    {label}
+                    {driverKnown && d === driver && <span className="ml-2 text-[13px] font-semibold text-brass">sets the size</span>}
+                  </span>
                   <span className="flex items-baseline gap-1.5">
                     <input
                       id={d}

@@ -1,3 +1,4 @@
+import { sizeSide } from "./categories";
 import { config } from "./config";
 import { addCredits, generationsToday } from "./credits";
 import { creditsBought } from "./payments";
@@ -348,6 +349,11 @@ async function finish(jobId: string) {
         heightCm: product.height_cm,
         widthCm: product.width_cm,
         depthCm: product.depth_cm,
+        sizeFrom: sizeSide(product.category, {
+          width: product.width_cm,
+          height: product.height_cm,
+          depth: product.depth_cm,
+        }),
       },
       product.turn_deg ?? 0,
     );
