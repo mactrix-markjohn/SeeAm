@@ -411,8 +411,7 @@ export default async function ProductPage({
                         variant="secondary"
                       />
                       <p className="mt-1.5 text-center text-[13.5px] text-ink-3">
-                        Same photos, made a different way. Free, {versionsLeft}{" "}
-                        {versionsLeft === 1 ? "try" : "tries"} left.
+                        Same photos, made a different way. Included in your credit.
                       </p>
                     </div>
                   ) : (

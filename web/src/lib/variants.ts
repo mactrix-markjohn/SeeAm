@@ -94,9 +94,10 @@ export const VARIANTS: Variant[] = [
     key: "hunyuan",
     label: "Hunyuan3D 3.1 Pro (fal)",
     note: "Tencent's Hunyuan3D with front/left/back/right views, via fal.ai.",
-    price: "$0.50 on fal",
-    estUsd: 0.5,
-    params: { provider: "fal", fal_model: "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d", face_count: 40000, enable_pbr: false },
+    price: "$0.53 on fal",
+    // $0.375 plus $0.15 for several views. A custom face count adds $0.15 more and our optimiser shrinks the mesh anyway.
+    estUsd: 0.525,
+    params: { provider: "fal", fal_model: "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d", enable_pbr: false },
   },
   {
     key: "p1",

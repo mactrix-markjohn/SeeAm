@@ -9,8 +9,9 @@ import { falBalanceUsd } from "./fal";
  * before the fal.ai balance runs out, so the owner can always still make models.
  */
 
-export const freeRemakes = (v: Vendor) => (v.trial ? 0 : config.freeRegenerations);
-export const maxVersions = (v: Vendor) => (v.trial ? 0 : config.maxVersions);
+/** What one credit includes besides the model. The prices in payments.ts depend on these. */
+export const freeRemakes = (v: Vendor) => (v.is_admin ? config.freeRegenerations : 0);
+export const maxVersions = (v: Vendor) => (v.is_admin ? config.maxVersions : v.trial ? 0 : 1);
 
 export const TRIAL_PAUSED =
   "Free tries are paused right now. Your photos are saved and you haven’t used a try. Watch the WhatsApp group for when they open again.";

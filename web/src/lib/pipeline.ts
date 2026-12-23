@@ -1,5 +1,6 @@
 import { config } from "./config";
 import { addCredits, generationsToday } from "./credits";
+import { creditsBought } from "./payments";
 import { assertTrialOpen, countTrial, freeRemakes, maxVersions, readTrialCount } from "./trial";
 import {
   col,
@@ -508,7 +509,7 @@ function sideJob(job: ModelJob) {
 
 /**
  * The vendor's versions of a listing: the model made from their photos, plus up to
- * config.maxVersions made by other engines from the same photos, oldest first.
+ * maxVersions() made by other engines from the same photos, oldest first.
  */
 export async function listingVersions(product: Product) {
   const jobs = await list<ModelJob>(
@@ -525,7 +526,7 @@ export async function listingVersions(product: Product) {
   return { base, versions, all: base ? [base, ...versions] : versions };
 }
 
-/** "Try another version": run the next engine on the same photos. Included in the price, up to config.maxVersions. */
+/** "Try another version": run the next engine on the same photos. Included in the price, as many as maxVersions() allows. */
 export async function tryAnotherVersion(productId: string, vendor: Vendor) {
   if (maxVersions(vendor) === 0)
     throw new Error("Other versions aren’t part of the free tries.");
@@ -549,12 +550,22 @@ export async function tryAnotherVersion(productId: string, vendor: Vendor) {
   )
     throw new Error("Another version is already being made.");
   const tried = versions.filter((v) => v.status !== "failed");
-  if (tried.length >= config.maxVersions)
+  // Failed ones can be tried again, but not for ever.
+  if (tried.length >= maxVersions(vendor) || versions.length >= maxVersions(vendor) + 2)
     throw new Error(
       "You’ve tried every version for these photos. Retake the photos for a better model.",
     );
   if ((await generationsToday(vendor.id)) >= config.dailyGenerationCap)
     throw new Error("Daily limit reached. Try again tomorrow.");
+  // Second versions come with bought credits, never with leftover free tries.
+  if (!vendor.is_admin) {
+    const [bought, mine] = await Promise.all([
+      creditsBought(vendor.id),
+      list<ModelJob>(col.jobs().where("vendor_id", "==", vendor.id)),
+    ]);
+    if (mine.filter((j) => j.kind === "version" && j.status !== "failed").length >= bought)
+      throw new Error("You’ve used the second versions that came with your credits.");
+  }
 
   const used = new Set([base.variant_key, ...tried.map((v) => v.variant_key)]);
   const key = config.versionVariants.find((k) => !used.has(k));
@@ -563,7 +574,8 @@ export async function tryAnotherVersion(productId: string, vendor: Vendor) {
     throw new Error("No other version is available for these photos.");
 
   const photos = await productPhotos(productId);
-  const jobId = newId();
+  // One id per turn, so two quick taps can't start (and pay for) two.
+  const jobId = `${base.id}_v${versions.length + 1}`;
   const job: Omit<ModelJob, "id"> = {
     product_id: productId,
     vendor_id: vendor.id,
@@ -596,7 +608,7 @@ export async function tryAnotherVersion(productId: string, vendor: Vendor) {
     created_at: nowIso(),
     updated_at: nowIso(),
   };
-  await col.jobs().doc(jobId).set(job);
+  await col.jobs().doc(jobId).create(job);
   await submit(jobId, photos, variant.params);
   return jobId;
 }

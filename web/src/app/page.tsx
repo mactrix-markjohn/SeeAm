@@ -68,7 +68,7 @@ const FAQ = [
   ],
   [
     "What if the model doesn’t look right?",
-    "You check every model before buyers see it. If it’s off, make it again: one remake per listing is free. When something goes wrong on our side, the retry is always free.",
+    "You check every model before buyers see it. If it’s off, a paid credit includes a second version from the same photos. New photos use another credit. If we can’t make a model, you get the credit back.",
   ],
   [
     "How do buyers pay me?",
@@ -383,7 +383,7 @@ export default async function Home() {
                 </div>
               </Step>
 
-              <Step n="3" title="Check the model" body="Turn it around and try it in your own shop. Approve it, or make it again: the first remake is free.">
+              <Step n="3" title="Check the model" body="Turn it around and try it in your own shop. Approve it, or try a second version made from the same photos.">
                 <div className="stage-floor relative h-[148px] overflow-clip rounded-[4px] border border-line">
                   <div className="rule absolute top-[9%] right-[14%] left-[14%] scale-90">
                     <span className="!text-[10.5px]">34 cm wide</span>
@@ -473,7 +473,7 @@ export default async function Home() {
               <ul className="mt-6 grid gap-3 text-[16px]">
                 {[
                   "The 3D model, scaled to your measurements",
-                  "One free remake, and free retries when we get it wrong",
+                  "A second version if the first isn’t right",
                   "A check by our team before it goes live",
                   "Hosting, the share link, the QR code and your shop page",
                   "Views, room views and WhatsApp chats for the listing",
@@ -572,7 +572,7 @@ export default async function Home() {
                 See an example shop
               </Link>
             </div>
-            <p className="mt-4 text-[14.5px] text-ink-3">{formatNaira(BUNDLES[0].priceNgn)} per listing. You check every model first, and the first remake is free.</p>
+            <p className="mt-4 text-[14.5px] text-ink-3">{formatNaira(BUNDLES[0].priceNgn)} per listing. You check every model before buyers see it.</p>
 
             <figure className="mt-20">
               <div className="-mx-5 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">

@@ -3,11 +3,15 @@ import { config } from "./config";
 import { addCredits } from "./credits";
 import { col, fdb, list, nowIso, type Vendor } from "./db";
 
-/** PB-3: proposed bundles (the PRD leaves final discounts open). */
+/**
+ * Prices (23 Dec 2026). The most one credit can cost us is $1.20: the model ($0.65), one other
+ * version ($0.53) and background removal. At ₦1,450 to the dollar that is ₦1,740, and Flutterwave
+ * takes about 2.15%, so no bundle may go under ₦1,800 a credit.
+ */
 export const BUNDLES = [
   { credits: 1, priceNgn: config.pricePerCreditNgn },
-  { credits: 5, priceNgn: 9_300 },
-  { credits: 20, priceNgn: 34_700 },
+  { credits: 5, priceNgn: 9_500 },
+  { credits: 20, priceNgn: 37_000 },
 ];
 
 type PaymentRow = { id: string; vendor_id: string; reference: string; amount_ngn: number; credits: number; status: string; created_at: string };
@@ -121,6 +125,11 @@ export async function markPaid(reference: string, amountPaid: number): Promise<b
     t.update(col.vendors().doc(p.vendor_id), { trial: 0 });
     return true;
   });
+}
+
+export async function creditsBought(vendorId: string): Promise<number> {
+  const rows = await list<PaymentRow>(col.payments().where("vendor_id", "==", vendorId));
+  return rows.filter((p) => p.status === "successful").reduce((n, p) => n + p.credits, 0);
 }
 
 export async function vendorPayments(vendorId: string) {

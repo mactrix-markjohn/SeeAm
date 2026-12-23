@@ -62,6 +62,7 @@ export const config = {
   maxModelBytes: 5 * 1024 * 1024,
   targetModelBytes: 3 * 1024 * 1024,
   proportionTolerance: 0.15,
+  /** The owner's own shop only. Sellers pay a credit to remake with new photos (see trial.ts). */
   freeRegenerations: 1,
 
   /** Free accounts (Google sign-in): models each vendor can make without paying. */
@@ -83,5 +84,6 @@ export const config = {
   /** "Try another version": the other engines a vendor can try on the same photos, in order. */
   versionVariants: ["hunyuan", "rodin"],
   /** Extra versions per listing, included in the price. */
+  /** The owner's own shop only. A seller's credit includes one (see trial.ts). */
   maxVersions: 2,
 };

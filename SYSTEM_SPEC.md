@@ -107,10 +107,10 @@ Gets a WhatsApp message  ◄─────────────────�
 
 | Rule | Value |
 | --- | --- |
-| Price | ₦2,000 for 1 listing, ₦9,300 for 5, ₦34,700 for 20 |
+| Price | ₦2,000 for 1 listing, ₦9,500 for 5, ₦37,000 for 20 |
 | Photos per listing | 2 to 4; front is required |
 | Size | Width, depth and height required before generation; cm or inches |
-| Free remakes | 1 per listing; after that, 1 credit each |
+| Extras | A paid credit includes 1 second version from the same photos; remakes with new photos cost 1 credit |
 | Platform failures | Always free to retry; the credit stays reserved |
 | Daily cap | 10 generations per vendor per day (admin comparisons don't count) |
 | Size accuracy | Scaled to the entered size. Per-axis stretch allowed up to 40%, flagged above 15%. Beyond 40%, uniform scaling and an admin flag |

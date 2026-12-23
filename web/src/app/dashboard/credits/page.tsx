@@ -93,7 +93,7 @@ export default async function CreditsPage({ searchParams }: PageProps<"/dashboar
             {credits === 0 ? "Buy a credit to make your next listing." : `Enough for ${credits} more ${credits === 1 ? "listing" : "listings"}.`}
           </p>
           <ul className="mt-2 grid gap-1.5 text-[14.5px] text-ink-2">
-            {["The 3D model, scaled to your measurements", "One free remake, and free retries when we get it wrong", "Hosting, the share link, the QR code and your shop page"].map(
+            {["The 3D model, scaled to your measurements", "A second version from the same photos if the first isn’t right", "Your credit back if a model can’t be made", "Hosting, the share link, the QR code and your shop page"].map(
               (t) => (
                 <li key={t} className="flex gap-2">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="mt-[3px] shrink-0 text-brass" aria-hidden="true">
