@@ -47,3 +47,5 @@ env:
     value: "1"
   - variable: WHATSAPP_GROUP_URL
     secret: seeam-whatsapp-group-url
+  - variable: SIGNUP_SHEET_ID
+    secret: seeam-signup-sheet-id
