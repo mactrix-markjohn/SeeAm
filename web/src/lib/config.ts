@@ -82,7 +82,7 @@ export const config = {
   /** Listings wait for an admin check after the vendor approves (off: they go live at once). */
   adminReview: env("ADMIN_REVIEW", "0") === "1",
   /** "Try another version": the other engines a vendor can try on the same photos, in order. */
-  versionVariants: ["h31-fal", "h35-fal-original"],
+  versionVariants: ["rodin"],
   /** Extra versions per listing, included in the price. */
   /** The owner's own shop only. A seller's credit includes one (see trial.ts). */
   maxVersions: 2,

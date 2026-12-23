@@ -27,11 +27,12 @@ import { config } from "./config";
  *   guaranteed. Revisit after the phase 0 device tests.
  */
 
-export type Dimensions = { heightCm: number; widthCm: number; depthCm: number; sizeFrom?: Side };
+export type Dimensions = { heightCm: number; widthCm: number; depthCm: number; sizeFrom?: Side; frontAxis?: string };
 
 /**
  * Tripo outputs face +X; the AR viewers expect the front on +Z. The base turn
- * comes from TRIPO_FRONT_AXIS and an admin can add 90° steps per product.
+ * comes from the engine (dims.frontAxis), else TRIPO_FRONT_AXIS, and an admin
+ * can add 90° steps per product.
  */
 const FRONT_AXIS_TURN: Record<string, number> = { "+z": 0, "+x": -90, "-z": 180, "-x": 90 };
 
@@ -109,12 +110,12 @@ export function bodyBounds(scene: Scene, trim = 0.01): { min: number[]; max: num
 }
 
 /**
- * Base turn from TRIPO_FRONT_AXIS, plus 90° when that makes the footprint fit
+ * Base turn from the engine's front axis, plus 90° when that makes the footprint fit
  * the vendor's width:depth better. Square-ish items keep the base turn.
  * Front/back (180°) can't be told from the box; admins fix that with "Rotate".
  */
 export function autoTurnDeg(bounds: { min: number[]; max: number[] }, dims: Dimensions): number {
-  const base = FRONT_AXIS_TURN[config.tripoFrontAxis] ?? 0;
+  const base = FRONT_AXIS_TURN[dims.frontAxis ?? config.tripoFrontAxis] ?? 0;
   const x = bounds.max[0] - bounds.min[0];
   const z = bounds.max[2] - bounds.min[2];
   const target = dims.widthCm / dims.depthCm;

@@ -6,6 +6,7 @@ import { ANGLES, categoryById } from "@/lib/categories";
 import { freeRemakes, maxVersions } from "@/lib/trial";
 import { baseUrl } from "@/lib/url";
 import { productDetail, productStats, productUrl } from "@/lib/queries";
+import { config } from "@/lib/config";
 import { listingVersions } from "@/lib/pipeline";
 import type { ModelJob } from "@/lib/db";
 import { storage } from "@/lib/storage";
@@ -120,9 +121,16 @@ export default async function ProductPage({
   const { all: versionJobs, versions } = await listingVersions(product);
   const ACTIVE = ["queued", "submitted", "generating", "optimising"];
   const versionRunning = versions.some((v) => ACTIVE.includes(v.status));
+  // Never offer more than the engines this listing hasn't used yet.
+  const enginesLeft = config.versionVariants.filter(
+    (k) => !versionJobs.some((v) => v.status !== "failed" && v.variant_key === k),
+  ).length;
   const versionsLeft = Math.max(
     0,
-    maxVersions(vendor) - versions.filter((v) => v.status !== "failed").length,
+    Math.min(
+      enginesLeft,
+      maxVersions(vendor) - versions.filter((v) => v.status !== "failed").length,
+    ),
   );
   const checking =
     product.status === "needs_review" && !product.vendor_approved;
@@ -426,8 +434,8 @@ export default async function ProductPage({
                         className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-brass"
                         aria-hidden="true"
                       />
-                      Making another version from the same photos. It appears
-                      below in 3 to 5 minutes.
+                      Making another version from the same photos. This can
+                      take up to 20 minutes, and you can leave this page.
                     </p>
                   ) : versionsLeft > 0 ? (
                     <div>

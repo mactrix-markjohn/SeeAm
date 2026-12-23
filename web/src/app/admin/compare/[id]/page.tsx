@@ -148,7 +148,7 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
               ))}
             </div>
             <button className="btn-brass justify-self-start">Run the selected models</button>
-            <p className="text-[14px] text-ink-3">Each one is a separate paid job. Results appear here in about 2 to 5 minutes.</p>
+            <p className="text-[14px] text-ink-3">Each one is a separate paid job. Results appear here in about 2 to 20 minutes, depending on the engine.</p>
           </form>
         )}
 

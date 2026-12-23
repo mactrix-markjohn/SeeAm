@@ -310,6 +310,11 @@ async function fetchBytes(url: string): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer());
 }
 
+/** Which way an engine's models face. Unset means Tripo's (TRIPO_FRONT_AXIS). */
+function frontAxisOf(settings: string | null | undefined): string | undefined {
+  return settings?.includes("/rodin/") ? "+z" : undefined;
+}
+
 /** Store the raw model at once (Tripo links expire), then optimise and make posters. */
 async function finish(jobId: string) {
   const job = (await getById<ModelJob>(col.jobs(), jobId))!;
@@ -354,6 +359,7 @@ async function finish(jobId: string) {
           height: product.height_cm,
           depth: product.depth_cm,
         }),
+        frontAxis: frontAxisOf(job.settings),
       },
       product.turn_deg ?? 0,
     );

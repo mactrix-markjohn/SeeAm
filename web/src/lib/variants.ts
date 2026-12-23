@@ -96,7 +96,7 @@ export const VARIANTS: Variant[] = [
   {
     key: "rodin",
     label: "Hyper3D Rodin Gen-2.5",
-    note: "Rodin with texture lighting removal, via fal.ai. Can change colours and lose detail.",
+    note: "The engine behind \"Try another version\": High tier with HD textures, via fal.ai.",
     price: "$0.40 on fal",
     estUsd: 0.4,
     params: {
@@ -104,13 +104,18 @@ export const VARIANTS: Variant[] = [
       fal_model: "fal-ai/hyper3d/rodin/v2.5",
       geometry_file_format: "glb",
       material: "PBR",
-      texture_delight: true,
+      // Tested on real photos: lighting removal washes out colours and garbles
+      // print, and Extreme-High mixes up the views. All tiers cost the same.
+      tier: "Gen-2.5-High",
+      texture_mode: "high",
+      hd_texture: true,
+      texture_delight: false,
     },
   },
   {
     key: "h31-fal",
     label: "Tripo H3.1 via fal",
-    note: "The engine behind \"Try another version\": Tripo's previous model, same photos, billed through fal.ai.",
+    note: "Tripo's previous model, same photos, billed through fal.ai.",
     price: "$0.40 on fal",
     // Detailed texture is $0.40; detailed geometry would add $0.20.
     estUsd: 0.4,
