@@ -56,6 +56,10 @@ export const config = {
     .filter(Boolean),
   dailyGenerationCap: Number(env("DAILY_GENERATION_CAP", "10")),
 
+  /** /join: the group people enter, and the Google Sheet their answers are copied to. */
+  whatsappGroupUrl: env("WHATSAPP_GROUP_URL", "https://www.whatsapp.com/"),
+  signupSheetId: env("SIGNUP_SHEET_ID"),
+
   /** Pipeline limits from the PRD */
   maxModelBytes: 5 * 1024 * 1024,
   targetModelBytes: 3 * 1024 * 1024,

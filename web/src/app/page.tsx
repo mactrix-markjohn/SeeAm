@@ -94,7 +94,8 @@ function Check() {
 
 export default async function Home() {
   const vendor = await currentVendor();
-  const start = vendor ? "/dashboard/products/new" : "/login";
+  const start = vendor ? "/dashboard/products/new" : "/join";
+  const startLabel = vendor ? "Create your first listing" : "Join the WhatsApp group";
   const origin = await baseUrl();
   const qr = Object.fromEntries(
     await Promise.all(
@@ -137,8 +138,8 @@ export default async function Home() {
                 <Link href="/login" className="btn-quiet hidden sm:inline-flex">
                   Log in
                 </Link>
-                <Link href="/login" className="btn-brass min-h-10 px-4 text-[14.5px]">
-                  Start selling
+                <Link href="/join" className="btn-brass min-h-10 px-4 text-[14.5px]">
+                  Join the group
                 </Link>
               </>
             )}
@@ -171,7 +172,7 @@ export default async function Home() {
               </p>
               <div className="rise mt-8 flex flex-wrap gap-3 [animation-delay:360ms]">
                 <Link href={start} className="btn-brass">
-                  Create your first listing
+                  {startLabel}
                 </Link>
                 <Link href="/v/demo-store" className="btn-out">
                   See an example shop
@@ -412,7 +413,7 @@ export default async function Home() {
 
             <div className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link href={start} className="btn-brass">
-                Create your first listing
+                {startLabel}
               </Link>
               <Link href="/guide/photos" className="text-[15.5px] font-semibold text-ink-2 underline decoration-line-strong hover:text-ink">
                 Read the photo guide
@@ -509,7 +510,7 @@ export default async function Home() {
               </table>
               <p className="mt-4 text-[14.5px] text-ink-3">Pay by card, bank transfer or USSD.</p>
               <Link href={start} className="btn-brass mt-8 w-full sm:w-auto">
-                Create your first listing
+                {startLabel}
               </Link>
             </div>
           </div>
@@ -562,10 +563,10 @@ export default async function Home() {
           <div className="spot top-[18%] left-1/2 h-[700px] w-[1200px]" aria-hidden="true" />
           <div className="relative mx-auto max-w-7xl px-5 pt-24 pb-20 text-center sm:px-8 lg:pt-32">
             <h2 className="cond mx-auto max-w-[14ch] text-[56px] sm:text-[88px] xl:text-[104px]">Stop answering “how big is it?”</h2>
-            <p className="mx-auto mt-6 max-w-[46ch] text-[18px] text-ink-2">Make your first 3D listing today and send buyers a link that answers it for you, whatever you sell.</p>
+            <p className="mx-auto mt-6 max-w-[46ch] text-[18px] text-ink-2">Send buyers a link that answers it for you, whatever you sell.</p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
               <Link href={start} className="btn-brass">
-                Create your first listing
+                {startLabel}
               </Link>
               <Link href="/v/demo-store" className="btn-out">
                 See an example shop
@@ -610,7 +611,7 @@ export default async function Home() {
             <ul className="mt-3 grid gap-2 text-[15px] text-ink-2">
               <li>
                 <Link href={start} className="no-underline hover:text-ink">
-                  Create a listing
+                  {vendor ? "Create a listing" : "Join the WhatsApp group"}
                 </Link>
               </li>
               <li>

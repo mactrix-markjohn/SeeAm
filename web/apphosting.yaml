@@ -45,3 +45,5 @@ env:
     secret: seeam-fal-api-key
   - variable: REMOVE_BACKGROUND
     value: "1"
+  - variable: WHATSAPP_GROUP_URL
+    secret: seeam-whatsapp-group-url
