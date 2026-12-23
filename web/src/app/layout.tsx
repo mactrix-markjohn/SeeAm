@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const metadata: Metadata = {
-  title: { default: "SeeAm: see it at real size in your room", template: "%s | SeeAm" },
+  title: { default: "SeeAm: see it at real size in your space", template: "%s | SeeAm" },
   description: "Sellers turn phone photos into true-to-size 3D. Buyers place the product in their own room before they buy.",
 };
 

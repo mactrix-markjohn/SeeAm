@@ -39,12 +39,8 @@ export const config = {
   /** Which way the front of a raw Tripo model faces. */
   tripoFrontAxis: env("TRIPO_FRONT_AXIS", "+x"),
 
-  /** Test mode: "Continue as demo vendor" on the login page, no SMS needed. */
+  /** Test mode: "Continue as demo vendor" on the login page, for local work only. */
   demoMode: env("DEMO_MODE") === "1",
-  otpProvider: env("OTP_PROVIDER", "console") as "console" | "termii",
-  termiiApiKey: env("TERMII_API_KEY"),
-  termiiSenderId: env("TERMII_SENDER_ID", "SeeAm"),
-
   paymentsProvider: env("PAYMENTS_PROVIDER", "dev") as "dev" | "flutterwave",
   flwSecretKey: env("FLW_SECRET_KEY"),
   flwWebhookHash: env("FLW_WEBHOOK_HASH"),
@@ -65,6 +61,21 @@ export const config = {
   targetModelBytes: 3 * 1024 * 1024,
   proportionTolerance: 0.15,
   freeRegenerations: 1,
+
+  /** Free accounts (Google sign-in): models each vendor can make without paying. */
+  freeTries: Number(env("FREE_TRIES", "2")),
+  /** All free accounts together, whatever the balance. */
+  freeTriesTotal: Number(env("FREE_TRIES_TOTAL", "100")),
+  /** Free tries pause when the fal.ai balance drops under this. */
+  trialReserveUsd: Number(env("TRIAL_RESERVE_USD", "2")),
+  trialPhotoLimit: 40,
+
+  /** Google sign-in through Firebase Auth. The web key is public by design. */
+  firebaseWebKey: env("FIREBASE_WEB_KEY"),
+  firebaseAuthDomain: env("FIREBASE_AUTH_DOMAIN", "mactrix-xr-space.firebaseapp.com"),
+  authEmulator: process.env.NODE_ENV === "production" ? "" : env("FIREBASE_AUTH_EMULATOR_HOST"),
+  /** Google accounts that open the owner's shop (the demo shop) as admin. */
+  ownerEmails: env("OWNER_EMAILS").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean),
   /** Listings wait for an admin check after the vendor approves (off: they go live at once). */
   adminReview: env("ADMIN_REVIEW", "0") === "1",
   /** "Try another version": the other engines a vendor can try on the same photos, in order. */

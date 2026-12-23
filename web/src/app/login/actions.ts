@@ -1,58 +1,27 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { createSession, destroySession, openDemoShop, vendorFromGoogle } from "@/lib/auth";
 import { config } from "@/lib/config";
-import { addCredits } from "@/lib/credits";
-import { col } from "@/lib/db";
-import {
-  createSession,
-  destroySession,
-  findOrCreateVendor,
-  normalisePhone,
-  sendOtp,
-  verifyOtp,
-} from "@/lib/auth";
 
-export type LoginState = { step: "phone" | "code"; phone?: string; error?: string };
-
-export async function requestCode(_: LoginState, form: FormData): Promise<LoginState> {
-  const phone = normalisePhone(String(form.get("phone") ?? ""));
-  if (!phone) return { step: "phone", error: "Enter a valid phone number, e.g. 0803 123 4567" };
+/** Finishes Google sign-in. Returns an error to show, or goes to the shop. */
+export async function googleLogin(idToken: string): Promise<{ error: string }> {
+  let ready: boolean;
   try {
-    await sendOtp(phone);
+    const vendor = await vendorFromGoogle(String(idToken));
+    await createSession(vendor.id);
+    ready = !!vendor.business_name;
   } catch (e) {
-    return { step: "phone", error: (e as Error).message };
+    console.error("[login] google sign-in failed:", (e as Error).message);
+    return { error: "Google sign-in didn’t finish. Try again." };
   }
-  return { step: "code", phone };
+  redirect(ready ? "/dashboard" : "/welcome");
 }
 
-export async function confirmCode(_: LoginState, form: FormData): Promise<LoginState> {
-  const phone = String(form.get("phone") ?? "");
-  const code = String(form.get("code") ?? "");
-  if (!(await verifyOtp(phone, code))) {
-    return { step: "code", phone, error: "That code is wrong or has expired." };
-  }
-  const vendor = await findOrCreateVendor(phone);
-  await createSession(vendor.id);
-  redirect(vendor.business_name ? "/dashboard" : "/welcome");
-}
-
-const DEMO_PHONE = "+2340000000000";
-const DEMO_MIN_CREDITS = 10;
-
-/** Test mode only: log in without an SMS code as a demo shop that is also admin. */
+/** Local work only: open the demo shop without Google. */
 export async function demoLogin() {
-  if (!config.demoMode) redirect("/login");
-  const vendor = await findOrCreateVendor(DEMO_PHONE);
-  await col.vendors().doc(vendor.id).update({
-    is_admin: 1,
-    business_name: vendor.business_name ?? "Demo Furniture Store",
-    slug: vendor.slug ?? "demo-store",
-    city: vendor.city ?? "Lekki, Lagos",
-  });
-  if (vendor.credit_balance < DEMO_MIN_CREDITS) {
-    await addCredits(vendor.id, DEMO_MIN_CREDITS - vendor.credit_balance, "demo_topup");
-  }
+  if (!config.demoMode || process.env.NODE_ENV === "production") redirect("/login");
+  const vendor = await openDemoShop();
   await createSession(vendor.id);
   redirect("/dashboard");
 }

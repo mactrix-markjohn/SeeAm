@@ -1,5 +1,6 @@
 import { config } from "./config";
 import { addCredits, generationsToday } from "./credits";
+import { assertTrialOpen, countTrial, freeRemakes, maxVersions, readTrialCount } from "./trial";
 import {
   col,
   fdb,
@@ -53,12 +54,12 @@ export async function productPhotos(productId: string) {
  * Start (or restart) generation for a product. Handles credits:
  * - first generation reserves one credit (PB-2)
  * - a reshoot requested by admin, or a platform failure, is free
- * - vendor regenerations are free up to config.freeRegenerations, then cost a credit (RV-3)
+ * - remakes are free up to config.freeRegenerations, then cost a credit (RV-3)
+ * - free accounts pay a try for every model, and stop when free tries are paused (see trial.ts)
  */
 export async function startGeneration(
   productId: string,
   vendor: Vendor,
-  opts: { regenerate?: boolean } = {},
 ) {
   const photos = await productPhotos(productId);
   if (!photos.some((p) => p.angle === "front"))
@@ -67,6 +68,7 @@ export async function startGeneration(
   if ((await generationsToday(vendor.id)) >= config.dailyGenerationCap) {
     throw new Error("Daily generation limit reached. Try again tomorrow.");
   }
+  await assertTrialOpen(vendor);
 
   const variant = listingVariant(
     config.defaultVariant,
@@ -80,6 +82,7 @@ export async function startGeneration(
     const [pSnap, vSnap] = await Promise.all([t.get(pRef), t.get(vRef)]);
     const product = pSnap.data() as Product | undefined;
     const balance = (vSnap.data() as Vendor).credit_balance;
+    if (vendor.trial) await readTrialCount(t);
     if (!product || product.vendor_id !== vendor.id)
       throw new Error("Product not found");
     if (product.status === "processing")
@@ -95,15 +98,22 @@ export async function startGeneration(
       charge = 1;
       reason = "listing";
       updates.credit_state = "reserved";
-    } else if (opts.regenerate) {
-      if (product.regenerations_used >= config.freeRegenerations) {
+    } else if (product.status !== "draft") {
+      // Decided from the listing, never from what the browser asks for.
+      if (product.regenerations_used >= freeRemakes(vendor)) {
         charge = 1;
         reason = "regeneration";
+        // So a failed remake gives it back too.
+        updates.credit_state = "reserved";
       }
       updates.regenerations_used = product.regenerations_used + 1;
     }
     if (charge && balance < charge)
-      throw new Error("Not enough credits. Buy credits to generate.");
+      throw new Error(
+        vendor.trial
+          ? "You’ve used your free tries. Tell us in the WhatsApp group if you want more."
+          : "Not enough credits. Buy credits to generate.",
+      );
     if (charge) await addCredits(vendor.id, -charge, reason, productId, t);
 
     const job: Omit<ModelJob, "id"> = {
@@ -136,6 +146,7 @@ export async function startGeneration(
       created_at: nowIso(),
       updated_at: nowIso(),
     };
+    if (vendor.trial) countTrial(t);
     t.set(col.jobs().doc(jobId), job);
     t.update(pRef, {
       ...updates,
@@ -169,7 +180,7 @@ async function failJob(job: ModelJob, error: string) {
     const fields: Partial<Product> = {
       status: "draft",
       reject_reason:
-        "We could not make a 3D model from these photos. Your credit was returned. Check the photo tips and try again.",
+        "We couldn’t make a 3D model from these photos, so it wasn’t counted. Check the photo tips and try again.",
       updated_at: nowIso(),
     };
     if (product.credit_state === "reserved") {
@@ -516,6 +527,8 @@ export async function listingVersions(product: Product) {
 
 /** "Try another version": run the next engine on the same photos. Included in the price, up to config.maxVersions. */
 export async function tryAnotherVersion(productId: string, vendor: Vendor) {
+  if (maxVersions(vendor) === 0)
+    throw new Error("Other versions aren’t part of the free tries.");
   const { variantByKey } = await import("./variants");
   const product = await getById<Product>(col.products(), productId);
   if (!product || product.vendor_id !== vendor.id)

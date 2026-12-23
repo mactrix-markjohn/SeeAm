@@ -41,7 +41,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
       todo.push({ key: p.id, title: `Finish the ${p.name}`, body: "Its photos and size are saved. Make the 3D model when you’re ready.", href: `/dashboard/products/${p.id}`, action: "Continue", img: img(p) });
   }
   if (vendor.credit_balance === 0)
-    todo.push({ key: "credits", title: "You have no credits left", body: "Buy a credit to make your next 3D listing.", href: "/dashboard/credits", action: "Buy credits", img: null });
+    todo.push(
+      vendor.trial
+        ? { key: "credits", title: "You’ve used your free tries", body: "Tell us what you think in the WhatsApp group.", href: "/dashboard/credits", action: "See how", img: null }
+        : { key: "credits", title: "You have no credits left", body: "Buy a credit to make your next 3D listing.", href: "/dashboard/credits", action: "Buy credits", img: null },
+    );
 
   return (
     <div>

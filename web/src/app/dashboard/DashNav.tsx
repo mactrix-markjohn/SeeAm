@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function DashNav({ admin }: { admin: boolean }) {
+export function DashNav({ admin, trial }: { admin: boolean; trial: boolean }) {
   const path = usePathname();
   const items: [string, string][] = [
     ["/dashboard", "Products"],
-    ["/dashboard/credits", "Credits"],
+    ["/dashboard/credits", trial ? "Free tries" : "Credits"],
     ["/dashboard/profile", "Shop profile"],
   ];
   if (admin) items.push(["/admin", "Admin"]);

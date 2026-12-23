@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArDock, chromeLink, useInApp } from "./ArDock";
 
 /**
  * The 3D model on the showroom floor, under a spotlight, with the brass rule
- * showing its real width. Loads lazily on slow connections, opens the
- * room view (AR) from its own button or from any button that dispatches
- * "seeam:open-room" on window.
+ * showing its real width. Loads lazily on slow connections. Opens the camera
+ * view (AR) from the button under it, or from the shopper page's fixed bar.
  */
 
 type Props = {
@@ -22,8 +22,10 @@ type Props = {
   eager?: boolean;
   /** POST a rendered front view to this URL once the model has loaded. */
   capturePosterUrl?: string;
-  /** Show the "See it in your room" button under the tile. */
+  /** Show the "See it in your space" button under the tile. */
   showAR?: boolean;
+  /** Shopper page: the fixed bar with the camera button, and where its chat link goes. */
+  chatHref?: string;
   /** Start AR as soon as the model loads (the room link). */
   autoAR?: boolean;
   className?: string;
@@ -44,14 +46,14 @@ export function track(productId: string, type: string) {
 }
 
 /** Fetch the model without a tap only on fast connections without Data Saver. */
-function shouldAutoLoad(bytes?: number | null) {
+function shouldAutoLoad(bytes?: number | null, shopper = false) {
   const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (c?.saveData) return false;
+  // Shoppers came to see the product, so only Data Saver and very slow networks wait for a tap.
+  if (shopper) return !c?.effectiveType?.includes("2g");
   if (c?.effectiveType && c.effectiveType !== "4g") return false;
   return !bytes || bytes <= 3.5 * 1024 * 1024;
 }
-
-const isInAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|Line\//i.test(navigator.userAgent);
 
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
@@ -88,6 +90,7 @@ export function ModelStage({
   capturePosterUrl,
   showAR = true,
   autoAR = false,
+  chatHref,
   className = "",
   children,
 }: Props) {
@@ -97,8 +100,15 @@ export function ModelStage({
   const [loaded, setLoaded] = useState(false);
   const [canAR, setCanAR] = useState<boolean | null>(null);
   const [arFailed, setArFailed] = useState(false);
-  const [howTo, setHowTo] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [tapAgain, setTapAgain] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const inApp = useInApp();
+  const shopper = !!chatHref;
   const wantAR = useRef(false);
+  /** An attempt the shopper didn't tap for; the browser may refuse it, which isn't an error. */
+  const unprompted = useRef(false);
   const autoTried = useRef(false);
   const interacted = useRef(false);
 
@@ -107,11 +117,12 @@ export function ModelStage({
     if (!autoAR || autoTried.current) return;
     autoTried.current = true;
     wantAR.current = true;
+    setWaiting(true);
     setRequested(true);
   }, [autoAR]);
 
   useEffect(() => {
-    if (!requested && !eager && !shouldAutoLoad(modelBytes)) return;
+    if (!requested && !eager && !shouldAutoLoad(modelBytes, shopper)) return;
     let cancelled = false;
     import("@google/model-viewer").then(() => {
       if (cancelled) return;
@@ -121,7 +132,7 @@ export function ModelStage({
     return () => {
       cancelled = true;
     };
-  }, [requested, eager, modelBytes]);
+  }, [requested, eager, modelBytes, shopper]);
 
   useEffect(() => {
     const el = ref.current;
@@ -129,6 +140,8 @@ export function ModelStage({
     const onLoad = () => {
       setLoaded(true);
       setCanAR(!!el.canActivateAR);
+      // The viewer can still be asking the phone what it supports.
+      if (!el.canActivateAR) setTimeout(() => setCanAR(!!el.canActivateAR), 800);
       if (capturePosterUrl) {
         // Capture once the model has been drawn. The server refuses a blank picture,
         // so a capture that came too early is simply tried again a little later.
@@ -143,11 +156,20 @@ export function ModelStage({
         };
         setTimeout(() => capture(1), 1500);
       }
-      if (wantAR.current && el.canActivateAR) {
-        wantAR.current = false;
-        // A browser may refuse AR without a tap; the room button is still there.
-        el.activateAR?.().catch(() => !autoAR && setArFailed(true));
+      if (!wantAR.current) return;
+      wantAR.current = false;
+      setWaiting(false);
+      if (!el.canActivateAR) return;
+      // Android only opens the camera view from a fresh tap, and a refused try would switch the
+      // viewer to a weaker mode, so ask for the tap. iPhones may allow it straight away.
+      const nav = navigator as Navigator & { userActivation?: { isActive: boolean } };
+      if (nav.userActivation?.isActive === false && /Android/i.test(nav.userAgent)) {
+        setTapAgain(true);
+        return;
       }
+      unprompted.current = true;
+      el.activateAR?.().catch(() => setTapAgain(true));
+      setTapAgain(true);
     };
     const onCamera = (e: Event) => {
       const source = (e as CustomEvent<{ source: string }>).detail?.source;
@@ -158,53 +180,52 @@ export function ModelStage({
     };
     const onAR = (e: Event) => {
       const status = (e as CustomEvent<{ status: string }>).detail?.status;
-      if (status === "session-started" && trackProductId) track(trackProductId, "ar_launch");
-      if (status === "failed") setArFailed(true);
+      if (status === "session-started") {
+        if (trackProductId) track(trackProductId, "ar_launch");
+        setArFailed(false);
+        setTapAgain(false);
+        setSeen(true);
+      }
+      if (status === "failed" && !unprompted.current) setArFailed(true);
     };
+    const onProgress = (e: Event) => setProgress((e as CustomEvent<{ totalProgress: number }>).detail?.totalProgress ?? 0);
+    el.addEventListener("progress", onProgress);
     el.addEventListener("load", onLoad);
     el.addEventListener("camera-change", onCamera);
     el.addEventListener("ar-status", onAR);
     return () => {
+      el.removeEventListener("progress", onProgress);
       el.removeEventListener("load", onLoad);
       el.removeEventListener("camera-change", onCamera);
       el.removeEventListener("ar-status", onAR);
     };
-  }, [ready, trackProductId, capturePosterUrl, autoAR]);
+  }, [ready, trackProductId, capturePosterUrl]);
 
-  function startAR() {
+  /** The tap itself opens the camera: the phone shows its own "move your phone" help from there. */
+  const openAR = useCallback(() => {
     const el = ref.current;
-    if (trackProductId && !el?.canActivateAR) track(trackProductId, "ar_tap");
+    if (trackProductId) track(trackProductId, "ar_tap");
+    unprompted.current = false;
+    setArFailed(false);
     if (loaded && el?.canActivateAR) {
+      // iPhone and Scene Viewer leave the page without telling it, so coming back counts as seen.
+      const back = () => {
+        if (document.visibilityState !== "visible") return;
+        document.removeEventListener("visibilitychange", back);
+        setTapAgain(false);
+        setSeen(true);
+      };
+      document.addEventListener("visibilitychange", back);
       el.activateAR?.().catch(() => setArFailed(true));
       return;
     }
+    if (loaded) return;
     wantAR.current = true;
+    setWaiting(true);
     setRequested(true);
-  }
-
-  function onSeeInRoom() {
-    if (!localStorage.getItem("seeam_ar_howto")) {
-      setHowTo(true);
-      return;
-    }
-    startAR();
-  }
-
-  const onSeeInRoomRef = useRef(onSeeInRoom);
-  useEffect(() => {
-    onSeeInRoomRef.current = onSeeInRoom;
-  });
-  useEffect(() => {
-    const open = () => onSeeInRoomRef.current();
-    window.addEventListener("seeam:open-room", open);
-    return () => window.removeEventListener("seeam:open-room", open);
-  }, []);
+  }, [loaded, trackProductId]);
 
   const mb = modelBytes ? (modelBytes / 1024 / 1024).toFixed(1) : null;
-  const chromeIntent =
-    typeof window !== "undefined"
-      ? `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`
-      : "#";
 
   return (
     <div className={className}>
@@ -264,79 +285,40 @@ export function ModelStage({
         )}
       </div>
 
-      {showAR && (
-        <button onClick={onSeeInRoom} className="btn-brass mt-3 w-full">
+      {chatHref && (
+        <ArDock
+          state={{ waiting, tapAgain, requested, loaded, progress, canAR, failed: arFailed, seen }}
+          mb={mb}
+          chatHref={chatHref}
+          onOpen={openAR}
+          onChat={() => trackProductId && track(trackProductId, "whatsapp_tap")}
+        />
+      )}
+
+      {showAR && !(loaded && canAR === false) && (
+        <button onClick={openAR} className="btn-brass mt-3 w-full" aria-busy={waiting}>
           <RoomIcon />
-          See it in your room
+          {tapAgain ? "Open my camera" : waiting ? "Getting it ready" : "See it in your space"}
         </button>
       )}
-
       {showAR && loaded && canAR === false && (
         <p className="panel mt-3 px-4 py-3 text-[14.5px] text-ink-2">
-          Open this link on your phone to place it in your room. Here you can turn it around and zoom.
-          {isInAppBrowser() && (
+          Open this page on your phone to see the product in your space. Here you can turn it around and zoom.
+        </p>
+      )}
+      {showAR && arFailed && (
+        <p className="mt-3 rounded-[var(--r)] bg-bad-soft px-4 py-3 text-[14.5px] text-bad" role="alert">
+          The camera view didn’t open. Try again
+          {inApp === "android" ? (
             <>
-              {" "}
-              Opened from Instagram?{" "}
-              <a className="font-semibold text-brass underline" href={chromeIntent}>
-                Open in Chrome
-              </a>
+              , or{" "}
+              <button className="font-semibold underline" onClick={() => (location.href = chromeLink())}>
+                open this page in Chrome
+              </button>
             </>
-          )}
+          ) : null}
+          .
         </p>
-      )}
-      {arFailed && (
-        <p className="mt-3 rounded-[var(--r)] bg-bad-soft px-4 py-3 text-[14.5px] text-bad">
-          Your room view didn’t start.{" "}
-          <a className="font-semibold underline" href={chromeIntent}>
-            Open in Chrome
-          </a>{" "}
-          and try again.
-        </p>
-      )}
-
-      {howTo && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="howto-title"
-          onClick={(e) => e.target === e.currentTarget && setHowTo(false)}
-        >
-          <div className="panel relative w-full max-w-sm overflow-hidden p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <div className="spot -top-24 h-64 w-[140%]" aria-hidden="true" />
-            <h2 id="howto-title" className="cond relative text-[36px]">
-              Place it in your room
-            </h2>
-            <p className="relative mt-2 text-[15px] text-ink-2">It stays at its real size, so you can see exactly how much space it takes.</p>
-            <ol className="relative mt-5 border-t border-line">
-              {[
-                ["Point your phone at the floor", "where it would stand"],
-                ["Move the phone slowly", "until the product appears"],
-                ["Drag it into place", "it won’t change size"],
-              ].map(([a, b], i) => (
-                <li key={a} className="flex items-baseline gap-4 border-b border-line py-3">
-                  <span className="figure w-5 shrink-0 text-[26px] text-brass">{i + 1}</span>
-                  <span>
-                    <span className="block font-semibold">{a}</span>
-                    <span className="block text-[14px] text-ink-3">{b}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <button
-              className="btn-brass relative mt-5 w-full"
-              autoFocus
-              onClick={() => {
-                localStorage.setItem("seeam_ar_howto", "1");
-                setHowTo(false);
-                startAR();
-              }}
-            >
-              Open my camera
-            </button>
-          </div>
-        </div>
       )}
     </div>
   );

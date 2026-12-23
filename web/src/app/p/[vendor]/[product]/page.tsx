@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { notFound } from "next/navigation";
 import { baseUrl } from "@/lib/url";
 import { liveProductBySlugs, productBySlugs, productUrl } from "@/lib/queries";
@@ -10,7 +11,7 @@ import { Logo } from "@/components/Logo";
 import { ShopAvatar } from "@/components/ShopAvatar";
 import type { ScaleReport } from "@/lib/optimize";
 import { Unavailable } from "./Unavailable";
-import { RoomButton, ShareButton, TrackView, WhatsAppButton } from "./ShopperActions";
+import { ShareButton, TrackView, WhatsAppButton } from "./ShopperActions";
 
 type Props = PageProps<"/p/[vendor]/[product]">;
 
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { product, vendor, job } = d;
   const size = realSize(job ?? { scale_report: null }, product);
   const title = product.price_ngn ? `${product.name}, ${formatNaira(product.price_ngn)}` : product.name;
-  const description = `See it in your own room at real size: ${n(size.w)} wide, ${n(size.d)} deep, ${n(size.h)} cm high. From ${vendor.business_name}${vendor.city ? `, ${vendor.city}` : ""}.`;
+  const description = `See it in your own space at real size: ${n(size.w)} wide, ${n(size.d)} deep, ${n(size.h)} cm high. From ${vendor.business_name}${vendor.city ? `, ${vendor.city}` : ""}.`;
   const origin = await baseUrl();
   const og = storage.publicUrl(ogKey(job?.poster_path ?? null));
   const image = og ? `${origin}${og}` : null;
@@ -65,6 +66,9 @@ export default async function ShopperProductPage({ params, searchParams }: Props
   const size = realSize(job, product);
   const waNumber = (vendor.whatsapp ?? vendor.phone).replace(/[^\d]/g, "");
   const waMessage = `Hello ${vendor.business_name}, I'm interested in the ${product.name}${product.variant ? ` (${product.variant})` : ""} I saw on SeeAm: ${url}`;
+  const chatHref = `https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`;
+  // Computers have no camera view, so they get a code that opens it on a phone.
+  const qr = await QRCode.toString(url.replace("/p/", "/ar/"), { type: "svg", margin: 0, color: { dark: "#121317", light: "#ffffff" } });
 
   const logo = storage.publicUrl(vendor.logo_path);
   const dims = [
@@ -84,7 +88,7 @@ export default async function ShopperProductPage({ params, searchParams }: Props
         <Logo size={21} />
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-x-14 px-5 pb-14 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-6">
+      <main className="mx-auto grid pointer-coarse:pb-40 w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-x-14 px-5 pb-14 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pt-6">
         <div className="-mx-2 lg:sticky lg:top-6 lg:mx-0 lg:self-start">
           <ModelStage
             src={storage.publicUrl(job.optimised_glb_path)!}
@@ -94,11 +98,12 @@ export default async function ShopperProductPage({ params, searchParams }: Props
             modelBytes={job.file_size}
             trackProductId={product.id}
             showAR={false}
+            chatHref={chatHref}
             autoAR={autoAR}
           />
         </div>
 
-        <section className="relative pt-3 lg:pt-10">
+        <section className="relative pt-2 lg:pt-10">
           <h1 className="cond text-[46px] sm:text-[60px]">{product.name}</h1>
           {product.variant && <p className="mt-2 text-[17px] text-ink-2">{product.variant}</p>}
           {product.price_ngn != null && <p className="mt-3 text-[22px] font-semibold text-brass">{formatNaira(product.price_ngn)}</p>}
@@ -116,11 +121,17 @@ export default async function ShopperProductPage({ params, searchParams }: Props
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-[14.5px] text-ink-2">Measured by the seller. In your room it appears at exactly this size.</p>
+          <p className="mt-3 text-[14.5px] text-ink-2">Measured by the seller. In your space it appears at exactly this size.</p>
 
           <div className="mt-6 grid gap-2.5">
-            <RoomButton />
-            <WhatsAppButton productId={product.id} href={`https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`} />
+            <div className="hidden items-center gap-5 rounded-[var(--r-panel)] border border-line-strong p-5 pointer-fine:flex">
+              <div className="w-[132px] shrink-0 rounded-[var(--r)] bg-white p-2.5 [&>svg]:block [&>svg]:w-full" role="img" aria-label="QR code that opens this product on your phone" dangerouslySetInnerHTML={{ __html: qr }} />
+              <div>
+                <p className="text-[19px] font-semibold">See it in your space</p>
+                <p className="mt-1 text-[15px] text-ink-2">Scan this with your phone’s camera. The product appears in front of you at its real size.</p>
+              </div>
+            </div>
+            <WhatsAppButton productId={product.id} href={chatHref} />
           </div>
 
           {product.description && (

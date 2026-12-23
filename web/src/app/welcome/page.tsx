@@ -177,7 +177,9 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
               {[
                 ["2 to 4 photos", "The front, plus the sides and back if you can, on a plain background."],
                 ["A tape measure", "For the width, depth and height in cm or inches."],
-                ["1 credit", `You have ${vendor.credit_balance}. You check the model before buyers see it.`],
+                vendor.trial
+                  ? ["1 free try", `You have ${vendor.credit_balance}. Each 3D model uses one, remakes too.`]
+                  : ["1 credit", `You have ${vendor.credit_balance}. You check the model before buyers see it.`],
               ].map(([t, d], i) => (
                 <li key={t} className="flex gap-4 border-b border-line py-3.5">
                   <span className="figure w-4 shrink-0 text-[26px] text-brass">{i + 1}</span>

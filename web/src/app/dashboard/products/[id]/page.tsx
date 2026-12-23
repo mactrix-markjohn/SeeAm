@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { currentVendor } from "@/lib/auth";
 import { ANGLES, categoryById } from "@/lib/categories";
-import { config } from "@/lib/config";
+import { freeRemakes, maxVersions } from "@/lib/trial";
 import { baseUrl } from "@/lib/url";
 import { productDetail, productStats, productUrl } from "@/lib/queries";
 import { listingVersions } from "@/lib/pipeline";
@@ -28,7 +28,7 @@ const STAGES = [
   "Photos",
   "3D model",
   "Your check",
-  "SeeAm check",
+  "Publish",
   "Live",
 ] as const;
 
@@ -87,7 +87,7 @@ export default async function ProductPage({
     : null;
   const freeRegenLeft = Math.max(
     0,
-    config.freeRegenerations - product.regenerations_used,
+    freeRemakes(vendor) - product.regenerations_used,
   );
   const shareUrl = vendor.slug
     ? `${await baseUrl()}${productUrl(vendor, product)}`
@@ -109,7 +109,7 @@ export default async function ProductPage({
   const versionRunning = versions.some((v) => ACTIVE.includes(v.status));
   const versionsLeft = Math.max(
     0,
-    config.maxVersions - versions.filter((v) => v.status !== "failed").length,
+    maxVersions(vendor) - versions.filter((v) => v.status !== "failed").length,
   );
   const checking =
     product.status === "needs_review" && !product.vendor_approved;
@@ -317,7 +317,11 @@ export default async function ProductPage({
               <p className="text-[15px] text-ink-2">
                 {product.credit_state === "reserved"
                   ? "This retry is free."
-                  : `Uses 1 credit. You have ${vendor.credit_balance}.`}
+                  : vendor.trial
+                    ? vendor.credit_balance > 0
+                      ? `Uses 1 free try. You have ${vendor.credit_balance}.`
+                      : "You’ve used your free tries. Your photos and size are saved."
+                    : `Uses 1 credit. You have ${vendor.credit_balance}.`}
               </p>
               {vendor.credit_balance > 0 ||
               product.credit_state === "reserved" ? (
@@ -327,7 +331,7 @@ export default async function ProductPage({
                 />
               ) : (
                 <Link href="/dashboard/credits" className="btn-brass w-full">
-                  Buy credits
+                  {vendor.trial ? "Ask for more tries" : "Buy credits"}
                 </Link>
               )}
               <Link href={remakeHref} className="btn-out w-full">
@@ -345,7 +349,7 @@ export default async function ProductPage({
               <ol className="mt-3 border-t border-line">
                 {[
                   "Turn it around. Does it look like your product from every side?",
-                  "Tap “See it in your room” and check the size next to something you know.",
+                  "Tap “See it in your space” and check the size next to something you know.",
                 ].map((t, i) => (
                   <li
                     key={t}
@@ -414,13 +418,16 @@ export default async function ProductPage({
                   ) : (
                     <div className="rounded-[var(--r)] border border-line p-4">
                       <p className="text-[14.5px] text-ink-2">
-                        You’ve tried every version of these photos. If none
-                        looks right, clearer photos usually fix it.
+                        {vendor.trial
+                          ? "Doesn’t look right? Clearer photos usually fix it."
+                          : "You’ve tried every version of these photos. If none looks right, clearer photos usually fix it."}
                       </p>
                       <Link href={remakeHref} className="btn-out mt-3 w-full">
                         {freeRegenLeft > 0
                           ? "Retake the photos (free)"
-                          : "Retake the photos (1 credit)"}
+                          : vendor.trial
+                            ? "Retake the photos (1 free try)"
+                            : "Retake the photos (1 credit)"}
                       </Link>
                       <Link
                         href="/guide/photos"

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { currentVendor } from "@/lib/auth";
 import { config } from "@/lib/config";
 import { baseUrl } from "@/lib/url";
-import { BUNDLES, startCheckout, vendorPayments } from "@/lib/payments";
+import { BUNDLES, canBuy, startCheckout, vendorPayments } from "@/lib/payments";
 import { formatNaira } from "@/lib/util";
 
 async function buy(form: FormData) {
@@ -15,9 +15,35 @@ async function buy(form: FormData) {
   redirect(url);
 }
 
+/** What free accounts see while credits aren't on sale. */
+function FreeTries({ left }: { left: number }) {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <h1 className="cond text-[46px] sm:text-[56px]">Free tries</h1>
+      <section className="stage-floor mt-6 rounded-[var(--r-panel)] border border-line p-6 sm:p-8">
+        <p className="flex items-baseline gap-3">
+          <span className="figure text-[88px] text-brass">{left}</span>
+          <span className="text-[17px] text-ink-2">
+            of {config.freeTries} {config.freeTries === 1 ? "try" : "tries"} left
+          </span>
+        </p>
+        <p className="mt-3 max-w-[52ch] text-[15.5px] text-ink-2">
+          Each 3D model uses one try, and so does making a model again with new photos. If we can’t make a model, you get the try back. The links you share keep working.
+        </p>
+      </section>
+      <h2 className="mt-8 text-[19px] font-semibold">Want more?</h2>
+      <p className="mt-1 max-w-[52ch] text-[15.5px] text-ink-2">Post your product link in the WhatsApp group and tell us what you’d change.</p>
+      <a href={config.whatsappGroupUrl} target="_blank" rel="noopener" className="btn-brass mt-4 w-full sm:w-auto">
+        Open the WhatsApp group
+      </a>
+    </div>
+  );
+}
+
 export default async function CreditsPage({ searchParams }: PageProps<"/dashboard/credits">) {
   const vendor = (await currentVendor())!;
   const { paid, failed } = await searchParams;
+  if (!canBuy(vendor)) return <FreeTries left={vendor.credit_balance} />;
   const payments = await vendorPayments(vendor.id);
 
   const base = BUNDLES[0].priceNgn;

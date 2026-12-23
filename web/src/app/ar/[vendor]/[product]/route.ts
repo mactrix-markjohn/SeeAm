@@ -41,7 +41,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/ar/[vendor]/[produc
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${name} in your room</title>
+<title>${name} in your space</title>
 <style>
 body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f2f0ea;color:#121317;font:16px/1.45 system-ui,sans-serif;text-align:center}
 main{padding:24px;max-width:340px}
@@ -50,8 +50,8 @@ a.page{display:block;margin-top:12px;color:#5b5d63}
 </style></head>
 <body><main>
 <p><strong>${name}</strong></p>
-<p>Opening it in your room&hellip;</p>
-<a class="go" id="go" href="${esc(page)}?ar=1">See it in your room</a>
+<p>Opening it in your space&hellip;</p>
+<a class="go" id="go" href="${esc(page)}?ar=1">See it in your space</a>
 <a class="page" href="${esc(page)}">See the product page</a>
 </main>
 <script>

@@ -12,9 +12,13 @@ export const BUNDLES = [
 
 type PaymentRow = { id: string; vendor_id: string; reference: string; amount_ngn: number; credits: number; status: string };
 
+/** Without a real payment provider credits are free, so only local work and the owner may "buy" them. */
+export const canBuy = (v: Vendor) => config.paymentsProvider === "flutterwave" || process.env.NODE_ENV !== "production" || !!v.is_admin;
+
 export async function startCheckout(vendor: Vendor, credits: number, origin = config.appUrl): Promise<string> {
   const bundle = BUNDLES.find((b) => b.credits === credits);
   if (!bundle) throw new Error("Unknown bundle");
+  if (!canBuy(vendor)) throw new Error("Buying credits isn’t open yet.");
   const reference = `seeam_${Date.now()}_${randomBytes(4).toString("hex")}`;
   await col.payments().doc(reference).set({
     vendor_id: vendor.id,
@@ -83,6 +87,7 @@ export async function markPaid(reference: string, amountPaid: number): Promise<b
     }
     t.update(ref, { status: "successful" });
     await addCredits(p.vendor_id, p.credits, "purchase", p.reference, t);
+    t.update(col.vendors().doc(p.vendor_id), { trial: 0 });
     return true;
   });
 }

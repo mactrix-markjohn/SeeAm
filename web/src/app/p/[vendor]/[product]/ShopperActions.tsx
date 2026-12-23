@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RoomIcon, track } from "@/components/ModelStage";
+import { track } from "@/components/ModelStage";
 
 export function TrackView({ productId }: { productId: string }) {
   useEffect(() => {
@@ -50,16 +50,6 @@ export function ShareButton({ title, url }: { title: string; url: string }) {
         <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
       </svg>
       <span aria-live="polite">{copied ? "Link copied" : "Share"}</span>
-    </button>
-  );
-}
-
-/** Opens the room view of the model on this page. */
-export function RoomButton() {
-  return (
-    <button className="btn-brass w-full" onClick={() => window.dispatchEvent(new Event("seeam:open-room"))}>
-      <RoomIcon />
-      See it in your room
     </button>
   );
 }

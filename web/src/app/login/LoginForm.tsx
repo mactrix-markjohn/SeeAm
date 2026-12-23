@@ -2,12 +2,21 @@
 
 import { Logo } from "@/components/Logo";
 import { demoLogin } from "./actions";
+import { GoogleButton } from "./GoogleButton";
 
-/**
- * Sign-in screen. The real sign-in method is still to be chosen; until then the only
- * way in is the demo shop. No phone-number login: the owner ruled it out.
- */
-export function LoginForm({ demo }: { demo: boolean }) {
+/** Sign-in screen: Google only. New sellers get their free tries here. */
+export function LoginForm({
+  firebase,
+  emulator,
+  freeTries,
+  demo,
+}: {
+  firebase: { apiKey: string; authDomain: string };
+  emulator: string;
+  freeTries: number;
+  /** Local work only: a way into the demo shop without Google. */
+  demo: boolean;
+}) {
   return (
     <div className="min-h-full lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="relative overflow-clip">
@@ -19,23 +28,21 @@ export function LoginForm({ demo }: { demo: boolean }) {
           <Logo size={24} />
         </header>
         <main className="relative mx-auto w-full max-w-[420px] px-5 pt-10 pb-14 sm:pt-16 lg:pt-[14vh]">
-          <h1 className="cond text-[52px]">Log in</h1>
-          {demo ? (
-            <>
-              <p className="mt-3 text-[16px] text-ink-2">
-                SeeAm is in test mode. Enter as the demo shop to try everything:
-                it has free test credits and can approve listings as admin.
-              </p>
-              <form action={demoLogin} className="mt-8">
-                <button className="btn-brass w-full">
-                  Continue as the demo shop
-                </button>
-              </form>
-            </>
-          ) : (
-            <p className="mt-3 text-[16px] text-ink-2">
-              Seller accounts open soon.
-            </p>
+          <h1 className="cond text-[52px]">Try it on your own product</h1>
+          <p className="mt-3 text-[16px] text-ink-2">
+            Turn photos of what you sell into a 3D product your customers can see in their own space. You get{" "}
+            {freeTries} free {freeTries === 1 ? "try" : "tries"}, no card needed.
+          </p>
+          <div className="mt-8">
+            <GoogleButton firebase={firebase} emulator={emulator} />
+          </div>
+          <p className="mt-4 text-[14px] text-ink-3">
+            Already have a shop here? Use the same Google account to get back in.
+          </p>
+          {demo && (
+            <form action={demoLogin} className="mt-8 border-t border-line pt-6">
+              <button className="btn-out w-full">Demo shop (local only)</button>
+            </form>
           )}
         </main>
       </div>
@@ -64,7 +71,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
         <ul className="relative grid gap-3 text-[15.5px] text-ink-2">
           {[
             "Make a 3D listing from 2 to 4 phone photos",
-            "Buyers place it in their room from one link",
+            "Buyers place it in their space from one link",
             "They message you on WhatsApp, already sure it fits",
           ].map((t) => (
             <li key={t} className="flex gap-2.5">

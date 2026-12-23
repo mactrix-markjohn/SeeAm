@@ -7,6 +7,7 @@ import { col, fdb, getById, list, nowIso, type ModelJob, type Product, type Vend
 import { advanceActiveJobs, maybeGoLive, reoptimise, setProduct } from "@/lib/pipeline";
 import { generationProvider } from "@/lib/tripo";
 import { storage } from "@/lib/storage";
+import { trialSummary } from "@/lib/trial";
 import { categoryById } from "@/lib/categories";
 import { Logo } from "@/components/Logo";
 import { ModelStage } from "@/components/ModelStage";
@@ -97,6 +98,7 @@ export default async function AdminPage() {
     .getBalance()
     .then((b) => `${b.balance.toLocaleString()} left`)
     .catch((e: Error) => `Error: ${e.message.slice(0, 60)}`);
+  const trial = await trialSummary();
   const sum = (k: string) => stats.reduce((n, r) => n + Number(r[k] ?? 0), 0);
   const totals = {
     vendors: vendors.length,
@@ -118,6 +120,8 @@ export default async function AdminPage() {
   const stats3: [string, string | number][] = [
     ["Vendors", totals.vendors],
     ["Live listings", totals.live],
+    ["Free tries used", `${trial.used} of ${trial.total}${trial.paused ? ", paused" : ""}`],
+    ["fal.ai balance", trial.balance === null ? "Unknown" : `$${trial.balance.toFixed(2)}`],
     ["Tripo balance", tripo],
     ["Tripo credits used", totals.tripo_credits],
     ["Tripo credits per job", totals.jobs ? Math.round(totals.tripo_credits / totals.jobs) : "None"],

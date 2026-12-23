@@ -23,14 +23,14 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
               <ThemeToggle className="-mr-1" />
               <Link href="/dashboard/credits" className="tag min-h-9 border border-line-strong px-3 text-[14px] text-ink no-underline hover:border-brass">
                 <span className="figure text-[19px] text-brass">{vendor.credit_balance}</span>
-                {vendor.credit_balance === 1 ? "credit" : "credits"}
+                {vendor.trial ? (vendor.credit_balance === 1 ? "free try" : "free tries") : vendor.credit_balance === 1 ? "credit" : "credits"}
               </Link>
               <Link href="/dashboard/profile" aria-label="Shop profile" className="rounded-full">
                 <ShopAvatar name={vendor.business_name ?? "My shop"} logo={storage.publicUrl(vendor.logo_path)} size={36} />
               </Link>
             </div>
           </div>
-          <DashNav admin={!!vendor.is_admin} />
+          <DashNav admin={!!vendor.is_admin} trial={!!vendor.trial} />
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl px-5 pt-6 pb-16 sm:px-6">{children}</main>

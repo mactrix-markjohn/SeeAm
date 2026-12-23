@@ -24,7 +24,7 @@ const TIPS = [
   ["Phone at product height", "Crouch for low items and keep the phone level."],
 ] as const;
 
-export function NewProductForm({ credits, initialCategory }: { credits: number; initialCategory?: string }) {
+export function NewProductForm({ credits, trial, initialCategory }: { credits: number; trial: boolean; initialCategory?: string }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
@@ -395,8 +395,10 @@ export function NewProductForm({ credits, initialCategory }: { credits: number; 
         {step === 2 && !busy && (
           <p className="mt-2 text-center text-[14px] text-ink-3">
             {credits > 0
-              ? `Uses 1 of your ${credits} credits. You check the model before buyers see it.`
-              : "You have no credits. Buy one to make the 3D model."}
+              ? `Uses 1 of your ${credits} ${trial ? (credits === 1 ? "free try" : "free tries") : credits === 1 ? "credit" : "credits"}. You check the model before buyers see it.`
+              : trial
+                ? "You’ve used your free tries. You can still save this one."
+                : "You have no credits. Buy one to make the 3D model."}
           </p>
         )}
       </div>

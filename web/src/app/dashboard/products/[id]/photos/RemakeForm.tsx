@@ -17,6 +17,7 @@ export function RemakeForm({
   remake,
   cost,
   credits,
+  trial,
   size,
   photos,
   note,
@@ -27,6 +28,7 @@ export function RemakeForm({
   remake: boolean;
   cost: number;
   credits: number;
+  trial: boolean;
   size: Record<Dim, number>;
   photos: Partial<Record<AngleId, string>>;
   note: string | null;
@@ -101,8 +103,6 @@ export function RemakeForm({
       setBusy("Starting your 3D model");
       const g = await fetch(`/api/products/${productId}/generate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ regenerate: remake }),
       });
       if (!g.ok) throw new Error((await g.json().catch(() => ({}))).error ?? "Couldn’t start the 3D model");
       router.push(`/dashboard/products/${productId}`);
@@ -227,7 +227,7 @@ export function RemakeForm({
         <div>
           {short ? (
             <Link href="/dashboard/credits" className="btn-brass w-full">
-              Buy a credit to continue
+              {trial ? "You’ve used your free tries" : "Buy a credit to continue"}
             </Link>
           ) : (
             <button className="btn-brass w-full" onClick={submit} disabled={!!busy || uploading} aria-busy={!!busy}>
@@ -236,7 +236,7 @@ export function RemakeForm({
           )}
         </div>
         <p className="mt-2 text-center text-[14px] text-ink-3">
-          {cost === 0 ? "This one is free." : `Uses 1 of your ${credits} credits.`} You check the new model before buyers see it.
+          {cost === 0 ? "This one is free." : trial ? `Uses 1 of your ${credits} free ${credits === 1 ? "try" : "tries"}.` : `Uses 1 of your ${credits} credits.`} You check the new model before buyers see it.
         </p>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { currentVendor } from "@/lib/auth";
-import { config } from "@/lib/config";
+import { freeRemakes } from "@/lib/trial";
 import { productDetail } from "@/lib/queries";
 import { storage } from "@/lib/storage";
 import { RemakeForm } from "./RemakeForm";
@@ -15,7 +15,7 @@ export default async function RemakePage({ params }: PageProps<"/dashboard/produ
   // Same rules as startGeneration: a first model costs a credit, a reshoot after review is free,
   // a remake is free while free remakes are left.
   const remake = product.status !== "draft";
-  const freeLeft = Math.max(0, config.freeRegenerations - product.regenerations_used);
+  const freeLeft = Math.max(0, freeRemakes(vendor) - product.regenerations_used);
   const cost = product.credit_state === "none" || product.credit_state === "refunded" ? 1 : remake ? (freeLeft > 0 ? 0 : 1) : 0;
 
   return (
@@ -26,6 +26,7 @@ export default async function RemakePage({ params }: PageProps<"/dashboard/produ
       remake={remake}
       cost={cost}
       credits={vendor.credit_balance}
+      trial={!!vendor.trial}
       size={{ width: product.width_cm, depth: product.depth_cm, height: product.height_cm }}
       photos={Object.fromEntries(photos.map((p) => [p.angle, storage.publicUrl(p.storage_path)!]))}
       note={product.status === "draft" ? product.reject_reason : null}

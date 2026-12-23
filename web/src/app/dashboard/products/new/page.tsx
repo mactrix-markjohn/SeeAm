@@ -6,7 +6,7 @@ export default async function NewProductPage({ searchParams }: PageProps<"/dashb
   const type = (await searchParams).type;
   return (
     <div className="mx-auto max-w-3xl">
-      <NewProductForm credits={vendor.credit_balance} initialCategory={typeof type === "string" ? type : undefined} />
+      <NewProductForm credits={vendor.credit_balance} trial={!!vendor.trial} initialCategory={typeof type === "string" ? type : undefined} />
     </div>
   );
 }

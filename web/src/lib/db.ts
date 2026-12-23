@@ -32,7 +32,6 @@ export function fdb(): Firestore {
 
 export const col = {
   vendors: () => fdb().collection("vendors"),
-  otp: () => fdb().collection("otp_codes"),
   sessions: () => fdb().collection("sessions"),
   products: () => fdb().collection("products"),
   photos: () => fdb().collection("photos"),
@@ -41,6 +40,7 @@ export const col = {
   ledger: () => fdb().collection("credit_ledger"),
   /** Daily counters per product: `${productId}_${YYYY-MM-DD}` */
   stats: () => fdb().collection("product_stats"),
+  counters: () => fdb().collection("counters"),
 };
 
 export const newId = () => randomUUID();
@@ -82,6 +82,9 @@ export type Vendor = {
   website: string | null;
   credit_balance: number;
   is_admin: number;
+  /** 1 for a free account that hasn't paid yet: limited tries, no free remakes. */
+  trial?: 0 | 1;
+  photo_uploads?: number;
   created_at: string;
 };
 

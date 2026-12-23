@@ -292,7 +292,7 @@ export default async function Home() {
                         ))}
                       </div>
                       <span className="mt-3 flex h-8 items-center justify-center rounded-[3px] bg-brass-fill text-[11px] font-semibold text-brass-ink">
-                        See it in your room
+                        See it in your space
                       </span>
                       <span className="mt-1.5 flex h-8 items-center justify-center rounded-[3px] border border-line-strong text-[11px] font-semibold">
                         Chat with the seller

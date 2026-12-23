@@ -31,6 +31,23 @@ async function falFetch<T>(url: string, init: RequestInit = {}, timeoutMs = 60_0
   return body;
 }
 
+let balanceCache: { at: number; usd: number | null } | undefined;
+
+/** What is left on the fal.ai account, or null when it can't be read. Kept for 30 seconds. */
+export async function falBalanceUsd(): Promise<number | null> {
+  if (!config.falApiKey) return null;
+  if (balanceCache && Date.now() - balanceCache.at < 30_000) return balanceCache.usd;
+  let usd: number | null = null;
+  try {
+    const n = Number(await falFetch<unknown>("https://rest.alpha.fal.ai/billing/user_balance", {}, 8_000));
+    usd = Number.isFinite(n) ? n : null;
+  } catch (e) {
+    console.error("[fal] balance check failed:", (e as Error).message);
+  }
+  balanceCache = { at: Date.now(), usd };
+  return usd;
+}
+
 export const isFalConfigured = () => Boolean(config.falApiKey);
 
 /** Images go to fal as data URIs (our photos are private, so no public URLs). */

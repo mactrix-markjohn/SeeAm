@@ -26,11 +26,17 @@ env:
     value: "1"
   - variable: TRIPO_FRONT_AXIS
     value: "+x"
-  # Test mode: demo login without SMS. Set to "0" before real vendors use it.
-  - variable: DEMO_MODE
-    value: "1"
-  - variable: OTP_PROVIDER
-    value: console
+  # Free accounts (Google sign-in). Tries pause when the fal.ai balance drops under the reserve.
+  - variable: FREE_TRIES
+    value: "2"
+  - variable: FREE_TRIES_TOTAL
+    value: "100"
+  - variable: TRIAL_RESERVE_USD
+    value: "2"
+  - variable: FIREBASE_WEB_KEY
+    secret: seeam-firebase-web-key
+  - variable: OWNER_EMAILS
+    secret: seeam-owner-emails
   - variable: PAYMENTS_PROVIDER
     value: dev
   - variable: DAILY_GENERATION_CAP

@@ -58,7 +58,7 @@ export default async function Storefront({ params }: Props) {
 
         <div className="flex items-baseline justify-between gap-3 border-t border-line pt-4">
           <h2 className="text-[17px] font-semibold">On the floor</h2>
-          <p className="text-[14px] text-ink-3">{products.length === 1 ? "1 piece" : `${products.length} pieces`}, all viewable in your room</p>
+          <p className="text-[14px] text-ink-3">{products.length === 1 ? "1 piece" : `${products.length} pieces`}, all viewable in your space</p>
         </div>
 
         {products.length === 0 ? (

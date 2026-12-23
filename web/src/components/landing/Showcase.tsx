@@ -392,7 +392,7 @@ export function Showcase({
                   strokeLinejoin="round"
                 />
               </svg>
-              See it in your room
+              See it in your space
             </button>
           </div>
 
@@ -452,7 +452,7 @@ export function Showcase({
               Open it on your phone
             </h2>
             <p className="relative mt-2 text-[15px] text-ink-2">
-              Scan with your phone’s camera, then tap “See it in your room” to
+              Scan with your phone’s camera, then tap “See it in your space” to
               place the {p.name.toLowerCase()} on your floor at its real size.
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}

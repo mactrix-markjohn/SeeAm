@@ -1,14 +1,16 @@
-import { createHmac, randomInt, randomBytes, timingSafeEqual } from "node:crypto";
-import { FieldValue } from "firebase-admin/firestore";
+import { createHmac, randomBytes } from "node:crypto";
+import { getAuth } from "firebase-admin/auth";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { config } from "./config";
-import { col, first, getById, newId, nowIso, type Vendor } from "./db";
+import { addCredits } from "./credits";
+import { col, fdb, first, firebaseApp, getById, newId, nowIso, type Vendor } from "./db";
 
 const SESSION_COOKIE = "seeam_session";
 const SESSION_DAYS = 30;
-const OTP_TTL_MS = 10 * 60 * 1000;
-const OTP_MAX_ATTEMPTS = 5;
+/** The owner's shop, used for demos and filming. */
+export const DEMO_PHONE = "+2340000000000";
+const DEMO_MIN_CREDITS = 10;
 
 /** Normalise Nigerian numbers to E.164 (+234...). Returns null if invalid. */
 export function normalisePhone(input: string): string | null {
@@ -21,44 +23,9 @@ export function normalisePhone(input: string): string | null {
   return "+" + n;
 }
 
+/** "v2" ended every session from when the demo shop was open to anyone. */
 function hash(value: string): string {
-  return createHmac("sha256", config.sessionSecret).update(value).digest("hex");
-}
-
-export async function sendOtp(phone: string): Promise<void> {
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  await col.otp().doc(phone).set({ code_hash: hash(phone + ":" + code), expires_at: Date.now() + OTP_TTL_MS, attempts: 0 });
-
-  if (config.otpProvider === "termii" && config.termiiApiKey) {
-    const res = await fetch("https://api.ng.termii.com/api/sms/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        api_key: config.termiiApiKey,
-        to: phone.replace("+", ""),
-        from: config.termiiSenderId,
-        sms: `Your SeeAm code is ${code}. It expires in 10 minutes.`,
-        type: "plain",
-        channel: "dnd",
-      }),
-    });
-    if (!res.ok) throw new Error("Could not send the code. Try again.");
-  } else {
-    console.log(`[otp] code for ${phone}: ${code}`);
-  }
-}
-
-export async function verifyOtp(phone: string, code: string): Promise<boolean> {
-  const ref = col.otp().doc(phone);
-  const snap = await ref.get();
-  const row = snap.data() as { code_hash: string; expires_at: number; attempts: number } | undefined;
-  if (!row || row.expires_at < Date.now() || row.attempts >= OTP_MAX_ATTEMPTS) return false;
-  const expected = Buffer.from(row.code_hash);
-  const actual = Buffer.from(hash(phone + ":" + code.trim()));
-  const ok = expected.length === actual.length && timingSafeEqual(expected, actual);
-  if (ok) await ref.delete();
-  else await ref.update({ attempts: FieldValue.increment(1) });
-  return ok;
+  return createHmac("sha256", config.sessionSecret).update("v2:" + value).digest("hex");
 }
 
 export async function findOrCreateVendor(phone: string): Promise<Vendor> {
@@ -87,6 +54,61 @@ export async function findOrCreateVendor(phone: string): Promise<Vendor> {
     vendor.is_admin = 1;
   }
   return vendor;
+}
+
+/** The demo shop, topped up and with admin rights. */
+export async function openDemoShop(): Promise<Vendor> {
+  const vendor = await findOrCreateVendor(DEMO_PHONE);
+  await col.vendors().doc(vendor.id).update({
+    is_admin: 1,
+    business_name: vendor.business_name ?? "Demo Furniture Store",
+    slug: vendor.slug ?? "demo-store",
+    city: vendor.city ?? "Lekki, Lagos",
+  });
+  if (vendor.credit_balance < DEMO_MIN_CREDITS) {
+    await addCredits(vendor.id, DEMO_MIN_CREDITS - vendor.credit_balance, "demo_topup");
+  }
+  return vendor;
+}
+
+/**
+ * Checks the token Google sign-in gave the browser and returns that person's shop,
+ * made with their free tries the first time. The owner's accounts open the demo shop.
+ */
+export async function vendorFromGoogle(idToken: string): Promise<Vendor> {
+  const token = await getAuth(firebaseApp()).verifyIdToken(idToken);
+  // Other apps share this Firebase project, so only a fresh Google sign-in counts.
+  if (token.firebase.sign_in_provider !== "google.com" || !token.email || !token.email_verified) {
+    throw new Error("Not a verified Google account");
+  }
+  if (Date.now() / 1000 - token.auth_time > 10 * 60) throw new Error("Sign-in is too old");
+  const email = token.email.toLowerCase();
+  if (config.ownerEmails.includes(email)) return openDemoShop();
+
+  const ref = col.vendors().doc(`g_${token.uid}`);
+  return fdb().runTransaction(async (t) => {
+    const snap = await t.get(ref);
+    if (snap.exists) return { ...snap.data(), id: ref.id } as Vendor;
+    const row: Omit<Vendor, "id"> = {
+      phone: "",
+      whatsapp: null,
+      email,
+      business_name: null,
+      slug: null,
+      logo_path: null,
+      city: null,
+      instagram: null,
+      website: null,
+      credit_balance: config.freeTries,
+      is_admin: 0,
+      trial: 1,
+      photo_uploads: 0,
+      created_at: nowIso(),
+    };
+    t.set(ref, row);
+    t.set(col.ledger().doc(newId()), { vendor_id: ref.id, delta: config.freeTries, reason: "free_tries", ref: null, created_at: nowIso() });
+    return { ...row, id: ref.id };
+  });
 }
 
 export async function createSession(vendorId: string): Promise<void> {

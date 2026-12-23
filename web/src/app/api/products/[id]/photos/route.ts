@@ -5,6 +5,7 @@ import { col, nowIso, type Photo } from "@/lib/db";
 import { addCutout, backgroundRemovalEnabled } from "@/lib/cutout";
 import { checkPhoto } from "@/lib/optimize";
 import { storage } from "@/lib/storage";
+import { allowTrialCutout } from "@/lib/trial";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
@@ -50,7 +51,7 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/products
 
   // PU-4: remove the background so rugs, floors and furniture don't end up in the model.
   const warnings = [...check.warnings];
-  if (backgroundRemovalEnabled()) {
+  if (backgroundRemovalEnabled() && (await allowTrialCutout(vendor))) {
     const r = await addCutout({ ...photo, id: photoId }, vendor.id, jpeg);
     if (r.warning) warnings.push(r.warning);
   }
