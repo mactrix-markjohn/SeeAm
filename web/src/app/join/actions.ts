@@ -4,12 +4,11 @@ import { after } from "next/server";
 import { normalisePhone } from "@/lib/auth";
 import { config } from "@/lib/config";
 import { saveSignup, syncSignups } from "@/lib/signups";
-import { SELLS } from "./options";
 
 export type JoinState = {
   groupUrl?: string;
   errors?: { name?: string; phone?: string; sells?: string; form?: string };
-  values?: { name: string; phone: string; sells: string[] };
+  values?: { name: string; phone: string; sells: string };
 };
 
 /** Accepts 0803…, 803…, +234 803… and +234 0803…; other countries' numbers need the +. */
@@ -22,13 +21,13 @@ function whatsappNumber(input: string): string | null {
 export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
   const typed = String(form.get("phone") ?? "").slice(0, 40);
-  const sells = SELLS.filter((s) => form.getAll("sells").includes(s));
+  const sells = String(form.get("sells") ?? "").trim().replace(/\s+/g, " ").slice(0, 300);
   const phone = whatsappNumber(typed);
 
   const errors: JoinState["errors"] = {};
   if (!name) errors.name = "Enter your name or your shop’s name.";
   if (!phone) errors.phone = "Check the number. It should look like 0803 123 4567.";
-  if (!sells.length) errors.sells = "Pick at least one.";
+  if (!sells) errors.sells = "Type the items you sell.";
   const values = { name, phone: typed, sells };
   if (!phone || Object.keys(errors).length) return { errors, values };
 

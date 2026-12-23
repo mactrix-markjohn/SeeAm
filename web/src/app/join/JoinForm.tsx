@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { join, type JoinState } from "./actions";
-import { SELLS } from "./options";
 
 export function JoinForm({ source }: { source: string }) {
   const [state, action, pending] = useActionState<JoinState, FormData>(join, {});
@@ -11,7 +10,7 @@ export function JoinForm({ source }: { source: string }) {
 
   useEffect(() => {
     if (groupUrl) window.location.assign(groupUrl);
-    else if (errors) form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid] input')?.focus();
+    else if (errors) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [groupUrl, errors]);
 
   if (groupUrl) {
@@ -80,21 +79,28 @@ export function JoinForm({ source }: { source: string }) {
           )}
         </div>
 
-        <fieldset data-invalid={errors?.sells ? "" : undefined} aria-describedby={errors?.sells ? "sells-error" : undefined}>
-          <legend className="field-label">What do you sell? Pick all that fit.</legend>
-          <div className="flex flex-wrap gap-2.5">
-            {SELLS.map((s) => (
-              <label
-                key={s}
-                className="flex min-h-12 cursor-pointer items-center rounded-r border border-line-strong bg-raised px-4 text-[16px] font-medium transition-colors select-none hover:border-ink-3 has-checked:border-brass has-checked:bg-brass-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brass"
-              >
-                <input type="checkbox" name="sells" value={s} defaultChecked={values?.sells.includes(s)} className="sr-only" />
-                {s}
-              </label>
-            ))}
-          </div>
-          <FieldError id="sells-error" text={errors?.sells} />
-        </fieldset>
+        <div>
+          <label htmlFor="sells" className="field-label">
+            What exactly do you sell?
+          </label>
+          <textarea
+            id="sells"
+            name="sells"
+            rows={3}
+            className="field resize-none py-3.5"
+            maxLength={300}
+            defaultValue={values?.sells}
+            aria-invalid={!!errors?.sells}
+            aria-describedby={errors?.sells ? "sells-error" : "sells-hint"}
+          />
+          {errors?.sells ? (
+            <FieldError id="sells-error" text={errors.sells} />
+          ) : (
+            <p id="sells-hint" className="field-hint">
+              Name the items, like office chairs, bone straight wigs, gas cookers.
+            </p>
+          )}
+        </div>
 
         <div>
           <button className="btn-brass w-full" disabled={pending}>

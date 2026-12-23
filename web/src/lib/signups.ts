@@ -11,7 +11,8 @@ import { fdb, nowIso } from "./db";
 export type Signup = {
   name: string;
   phone: string;
-  sells: string[];
+  /** The exact items they sell, as typed. The first signups picked from a list. */
+  sells: string | string[];
   source: string | null;
   created_at: string;
   /** 1 once the row is in the sheet. */
@@ -52,7 +53,7 @@ const append = (rows: string[][]) => sheets(`A1:E1:append?valueInputOption=RAW&i
 
 function toRow(s: Signup): string[] {
   const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" });
-  return [date.format(new Date(s.created_at)), s.name, s.phone, s.sells.join(", "), s.source ?? ""];
+  return [date.format(new Date(s.created_at)), s.name, s.phone, [s.sells].flat().join(", "), s.source ?? ""];
 }
 
 /** Copies every signup that isn't in the sheet yet. Never throws. */
