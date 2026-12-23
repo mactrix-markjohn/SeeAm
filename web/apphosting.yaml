@@ -41,7 +41,7 @@ env:
   - variable: PAYMENTS_PROVIDER
     value: flutterwave
   - variable: FLW_SECRET_KEY
-    secret: seeam-flw-secret-key
+    secret: FLUTTERWAVE_SECRET_KEY # shared with the owner's other apps: never regenerate or overwrite
   - variable: DAILY_GENERATION_CAP
     value: "10"
   - variable: SESSION_SECRET

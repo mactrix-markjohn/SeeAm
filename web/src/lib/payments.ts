@@ -17,7 +17,9 @@ export const BUNDLES = [
 type PaymentRow = { id: string; vendor_id: string; reference: string; amount_ngn: number; credits: number; status: string; created_at: string };
 
 /** Without a real payment provider credits are free, so only local work and the owner may "buy" them. */
-export const canBuy = (v: Vendor) => config.paymentsProvider === "flutterwave" || process.env.NODE_ENV !== "production" || !!v.is_admin;
+const liveKey = () => config.flwSecretKey.startsWith("FLWSECK-");
+/** A test key would turn Flutterwave's test cards into free credits, so production needs the live one. */
+export const canBuy = (v: Vendor) => (config.paymentsProvider === "flutterwave" && liveKey()) || process.env.NODE_ENV !== "production" || !!v.is_admin;
 
 export async function startCheckout(vendor: Vendor, credits: number, origin = config.appUrl): Promise<string> {
   const bundle = BUNDLES.find((b) => b.credits === credits);

@@ -42,7 +42,7 @@ export const config = {
   /** Test mode: "Continue as demo vendor" on the login page, for local work only. */
   demoMode: env("DEMO_MODE") === "1",
   paymentsProvider: env("PAYMENTS_PROVIDER", "dev") as "dev" | "flutterwave",
-  flwSecretKey: env("FLW_SECRET_KEY"),
+  flwSecretKey: env("FLW_SECRET_KEY").trim(),
   /** Optional: payments are also checked every minute, so the webhook only makes it faster. */
   flwWebhookHash: env("FLW_WEBHOOK_HASH"),
   flwApiUrl: (process.env.NODE_ENV !== "production" && env("FLW_API_URL")) || "https://api.flutterwave.com/v3",
