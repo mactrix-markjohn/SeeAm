@@ -36,12 +36,15 @@ const FRONT_AXIS_TURN: Record<string, number> = { "+z": 0, "+x": -90, "-z": 180,
 
 /** A side under this share of the longest one is too thin to set the scale. */
 const THIN_SIDE = 0.15;
+/** How far the sides may disagree and still be brought to the entered size. */
+const MAX_SPREAD = 1.35;
 
 export type ScaleReport = {
   rawSizeM: [number, number, number];
   finalSizeCm: [number, number, number];
   targetCm: [number, number, number];
   axisScale: [number, number, number];
+  /** How far each final side is from the entered one (0 = exactly as entered). */
   deviation: [number, number, number];
   mode: "per-axis" | "uniform";
 };
@@ -152,16 +155,24 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
     dims.depthCm / 100,
   ];
   const axis = target.map((t, i) => t / raw[i]) as [number, number, number];
-  // One scale for all three axes, so the product keeps the exact shape from
-  // the photos. Vendors measure the body and leave out handles, knobs and
-  // lids, which the model includes, so the model is never smaller than any
-  // measurement: the largest ratio wins. A thin side (a painting's 4 cm
-  // depth) doesn't get a say: a few millimetres there would blow up the
-  // width and height that customers actually judge.
+  // The size the vendor enters is the size customers see. Models from photos
+  // are often a few percent off in one direction, so each side is brought to
+  // its measurement.
+  //
+  // When the sides disagree by more than MAX_SPREAD the numbers don't fit the
+  // photos (a pot measured without its handles), and forcing them would squash
+  // the product. Then it keeps its shape, no side smaller than entered, and the
+  // vendor is told which measurement to check. Thin sides (a painting's 4 cm
+  // depth) don't count here: a few millimetres would decide everything.
   const largest = Math.max(...target);
-  const base = Math.max(...axis.filter((_, i) => target[i] >= largest * THIN_SIDE));
-  const deviation = axis.map((s) => Math.abs(s / base - 1)) as [number, number, number];
-  const scale: [number, number, number] = [base, base, base];
+  const main = axis.filter((_, i) => target[i] >= largest * THIN_SIDE);
+  const base = Math.max(...main);
+  const fits = base / Math.min(...main) <= MAX_SPREAD;
+  const scale = axis.map((s, i) => {
+    if (target[i] < largest * THIN_SIDE) return Math.min(base * 2, Math.max(base / 2, s));
+    return fits ? s : base;
+  }) as [number, number, number];
+  const deviation = axis.map((s, i) => Math.abs(scale[i] / s - 1)) as [number, number, number];
 
   const root = doc.createNode("SeeAmRoot");
   scene.removeChild(orient);
@@ -184,7 +195,7 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
     targetCm: [dims.widthCm, dims.heightCm, dims.depthCm],
     axisScale: scale.map(round4) as [number, number, number],
     deviation: deviation.map(round4) as [number, number, number],
-    mode: "uniform",
+    mode: fits ? "per-axis" : "uniform",
   };
 }
 

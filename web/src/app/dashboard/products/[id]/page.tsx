@@ -101,6 +101,18 @@ export default async function ProductPage({
     product.height_cm,
     product.depth_cm,
   ];
+  // Only when the entered numbers can't fit the photos (see rescaleToDimensions).
+  const sizeOff = report
+    ? (["wide", "high", "deep"] as const)
+        .map((side, i) => ({
+          side,
+          entered: report.targetCm[i],
+          shown: report.finalSizeCm[i],
+          off: Math.abs(report.finalSizeCm[i] / report.targetCm[i] - 1),
+        }))
+        .filter((s) => s.off > 0.15)
+        .sort((a, b) => b.off - a.off)[0]
+    : undefined;
   const remakeHref = `/dashboard/products/${product.id}/photos`;
   const reshoot =
     product.status === "draft" && product.credit_state === "reserved";
@@ -376,6 +388,14 @@ export default async function ProductPage({
                   >
                     Change the size
                   </Link>
+                  {sizeOff && (
+                    <span className="basis-full text-[14px] text-warn">
+                      You entered {n(sizeOff.entered)} cm {sizeOff.side}, but in
+                      your photos it looks like about {n(sizeOff.shown)} cm.
+                      Measure it again, including any handles or lids, then
+                      change the size.
+                    </span>
+                  )}
                 </p>
               )}
               {product.vendor_approved ? (
