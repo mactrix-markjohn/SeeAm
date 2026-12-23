@@ -38,7 +38,7 @@ async function adopt(form: FormData) {
   redirect(`/dashboard/products/${id}`);
 }
 
-/** PU-4 for photos uploaded before background removal existed. */
+/** Remove the backgrounds again from the original photos (PU-4), replacing any earlier cut-outs. */
 async function stripBackgrounds(form: FormData) {
   "use server";
   await requireAdmin();
@@ -47,7 +47,6 @@ async function stripBackgrounds(form: FormData) {
   if (!detail) return;
   let error = "";
   for (const p of detail.photos) {
-    if (p.cutout_path) continue;
     const r = await addCutout(p, detail.product.vendor_id);
     if (r.error) error = r.error;
   }
@@ -122,10 +121,10 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
 
         <PhotoStrip photos={detail.photos} open />
         {bgError && <p className="rounded-[var(--r)] bg-bad-soft px-4 py-3 text-[14.5px] text-bad">Background removal failed: {String(bgError)}</p>}
-        {backgroundRemovalEnabled() && detail.photos.some((p) => !p.cutout_path) && (
+        {backgroundRemovalEnabled() && (
           <form action={stripBackgrounds}>
             <input type="hidden" name="product_id" value={id} />
-            <button className="btn-out">Remove photo backgrounds (about $0.01 each)</button>
+            <button className="btn-out">{detail.photos.some((p) => p.cutout_path) ? "Remove photo backgrounds again" : "Remove photo backgrounds"} (about $0.01 each)</button>
           </form>
         )}
 

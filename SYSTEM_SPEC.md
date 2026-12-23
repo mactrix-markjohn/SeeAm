@@ -43,7 +43,7 @@ A vendor photographs a product and enters its real size. SeeAm turns the photos 
 | Files | Cloud Storage, bucket folder `seeam/` | Photos, cut-outs, raw and final models, posters, share cards, logos. Served through `/files/...` with long cache headers and versioned names |
 | Secrets | Google Secret Manager | Session secret, Tripo key, fal key, cron secret. Termii and Flutterwave to be added |
 | 3D viewer | Google `<model-viewer>` | 3D on any phone; room view through Scene Viewer or WebXR on Android and Quick Look on iPhone |
-| Background removal | fal.ai BiRefNet v2 | Runs on upload (PU-4) |
+| Background removal | fal.ai BiRefNet v2 (Dynamic, 2304 px) | Runs on upload (PU-4) |
 | 3D generation | Hyper3D Rodin v2.5 through fal.ai (default, about $0.40 a model) | Fallback: Tripo H3.1 with lighting removal. Both sit behind one provider interface |
 | Optimiser | gltf-transform, sharp, meshopt, Draco | Turns, scales, simplifies and compresses the model; makes the poster and the share card |
 | SMS login | Termii (MVP, not yet connected) | Demo login stands in until then |

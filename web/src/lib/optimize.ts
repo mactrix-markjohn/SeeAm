@@ -34,6 +34,9 @@ export type Dimensions = { heightCm: number; widthCm: number; depthCm: number };
  */
 const FRONT_AXIS_TURN: Record<string, number> = { "+z": 0, "+x": -90, "-z": 180, "-x": 90 };
 
+/** A side under this share of the longest one is too thin to set the scale. */
+const THIN_SIDE = 0.15;
+
 export type ScaleReport = {
   rawSizeM: [number, number, number];
   finalSizeCm: [number, number, number];
@@ -152,8 +155,11 @@ export function rescaleToDimensions(doc: Document, dims: Dimensions, extraTurnDe
   // One scale for all three axes, so the product keeps the exact shape from
   // the photos. Vendors measure the body and leave out handles, knobs and
   // lids, which the model includes, so the model is never smaller than any
-  // measurement: the largest ratio wins.
-  const base = Math.max(...axis);
+  // measurement: the largest ratio wins. A thin side (a painting's 4 cm
+  // depth) doesn't get a say: a few millimetres there would blow up the
+  // width and height that customers actually judge.
+  const largest = Math.max(...target);
+  const base = Math.max(...axis.filter((_, i) => target[i] >= largest * THIN_SIDE));
   const deviation = axis.map((s) => Math.abs(s / base - 1)) as [number, number, number];
   const scale: [number, number, number] = [base, base, base];
 

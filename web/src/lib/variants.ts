@@ -61,6 +61,23 @@ export const VARIANTS: Variant[] = [
     },
   },
   {
+    key: "h35-fal-original",
+    label: "Tripo H3.5 via fal, original photos",
+    note: "The default model, but sent the photos with their backgrounds, to measure what background removal changes.",
+    price: "$0.65 on fal",
+    estUsd: 0.65,
+    params: {
+      provider: "fal",
+      use_cutouts: false,
+      fal_model: "tripo3d/h3.5/multiview-to-3d",
+      texture: true,
+      pbr: true,
+      geometry_quality: "detailed",
+      texture_quality: "detailed",
+      face_limit: 300000,
+    },
+  },
+  {
     key: "h31-ultra",
     label: "H3.1 Ultra",
     note: "Detailed geometry and detailed textures, with lighting removal.",

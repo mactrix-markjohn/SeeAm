@@ -70,8 +70,10 @@ type ImageFile = { url: string; content_type?: string; width?: number; height?: 
 export async function removeBackgroundFal(jpeg: Buffer): Promise<Buffer> {
   const out = await falRun<{ image: ImageFile }>("fal-ai/birefnet/v2", {
     image_url: dataUri(jpeg),
-    model: "General Use (Heavy)",
-    operating_resolution: "1024x1024",
+    // "Heavy" at 1024 px ate ornate gold frames photographed on pale tiles.
+    // "Dynamic" kept every edge of the same photos.
+    model: "General Use (Dynamic)",
+    operating_resolution: "2304x2304",
     output_format: "png",
     refine_foreground: true,
   });
