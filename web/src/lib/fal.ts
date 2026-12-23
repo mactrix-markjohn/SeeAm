@@ -3,7 +3,7 @@ import { ProviderError, type GenerationProvider, type TaskInfo } from "./tripo";
 
 /**
  * fal.ai: pay-per-use GPU models. Used for background removal (BiRefNet)
- * and as a second 3D provider (Hyper3D Rodin, Hunyuan3D) for comparisons.
+ * and as a second 3D provider (Tripo, Hyper3D Rodin) for comparisons.
  * Queue API: POST queue.fal.run/<model>, then poll status_url / response_url.
  */
 
@@ -87,20 +87,11 @@ export async function removeBackgroundFal(jpeg: Buffer): Promise<Buffer> {
 
 type View = { angle: string; data: Buffer; fileName: string };
 
-/** Build the model-specific input from our labelled views. */
-function buildInput(model: string, views: View[], params: Record<string, unknown>) {
+/** Build the model's input from our labelled views. */
+function buildInput(views: View[], params: Record<string, unknown>) {
   const byAngle = Object.fromEntries(views.map((v) => [v.angle, dataUri(v.data)]));
   const ordered = ["front", "left", "back", "right"].filter((a) => byAngle[a]).map((a) => byAngle[a]);
-  if (model.startsWith("fal-ai/hunyuan-3d")) {
-    return {
-      input_image_url: byAngle.front,
-      ...(byAngle.back ? { back_image_url: byAngle.back } : {}),
-      ...(byAngle.left ? { left_image_url: byAngle.left } : {}),
-      ...(byAngle.right ? { right_image_url: byAngle.right } : {}),
-      ...params,
-    };
-  }
-  // Rodin and other multi-image endpoints: a list, front first.
+  // Every model we use takes a list, front first.
   return { image_urls: ordered, ...params };
 }
 
@@ -113,7 +104,7 @@ class FalProvider implements GenerationProvider {
     if (!model) throw new ProviderError("No fal model given");
     const sub = await falFetch<Submitted>(`https://queue.fal.run/${model}`, {
       method: "POST",
-      body: JSON.stringify(buildInput(model, views, rest)),
+      body: JSON.stringify(buildInput(views, rest)),
     });
     if (!sub?.status_url || !sub?.response_url) throw new ProviderError("fal returned no request id", "uncertain");
     // The task id carries the URLs fal told us to poll.

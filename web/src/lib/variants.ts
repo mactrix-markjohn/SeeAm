@@ -108,13 +108,20 @@ export const VARIANTS: Variant[] = [
     },
   },
   {
-    key: "hunyuan",
-    label: "Hunyuan3D 3.1 Pro (fal)",
-    note: "Tencent's Hunyuan3D with front/left/back/right views, via fal.ai.",
-    price: "$0.53 on fal",
-    // $0.375 plus $0.15 for several views. A custom face count adds $0.15 more and our optimiser shrinks the mesh anyway.
-    estUsd: 0.525,
-    params: { provider: "fal", fal_model: "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d", enable_pbr: false },
+    key: "h31-fal",
+    label: "Tripo H3.1 via fal",
+    note: "The engine behind \"Try another version\": Tripo's previous model, same photos, billed through fal.ai.",
+    price: "$0.40 on fal",
+    // Detailed texture is $0.40; detailed geometry would add $0.20.
+    estUsd: 0.4,
+    params: {
+      provider: "fal",
+      fal_model: "tripo3d/h3.1/multiview-to-3d",
+      texture: true,
+      pbr: true,
+      texture_quality: "detailed",
+      face_limit: 300000,
+    },
   },
   {
     key: "p1",
