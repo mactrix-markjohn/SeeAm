@@ -10,10 +10,27 @@ async function buy(form: FormData) {
   "use server";
   const vendor = await currentVendor();
   if (!vendor) redirect("/login");
-  const url = await startCheckout(vendor, Number(form.get("credits")), await baseUrl());
+  let url: string;
+  try {
+    url = await startCheckout(vendor, Number(form.get("credits")), await baseUrl());
+  } catch (e) {
+    console.error("[payments] checkout failed:", (e as Error).message);
+    url = "/dashboard/credits?payment=error";
+  }
   revalidatePath("/dashboard", "layout");
   redirect(url);
 }
+
+const NOTICES: Record<string, { tone: string; text: string }> = {
+  paid: { tone: "bg-ok-soft text-ok", text: "Payment received. Your credits are added." },
+  pending: {
+    tone: "bg-warn-soft text-warn",
+    text: "We’re waiting for your bank to confirm. Your credits appear here as soon as it does, so please don’t pay again.",
+  },
+  failed: { tone: "bg-bad-soft text-bad", text: "The payment didn’t go through, so no credits were added. If money left your account, message us with the reference below." },
+  cancelled: { tone: "bg-warn-soft text-warn", text: "You left before paying. Nothing was bought." },
+  error: { tone: "bg-bad-soft text-bad", text: "We couldn’t open the payment page. Try again in a minute." },
+};
 
 /** What free accounts see while credits aren't on sale. */
 function FreeTries({ left }: { left: number }) {
@@ -42,7 +59,8 @@ function FreeTries({ left }: { left: number }) {
 
 export default async function CreditsPage({ searchParams }: PageProps<"/dashboard/credits">) {
   const vendor = (await currentVendor())!;
-  const { paid, failed } = await searchParams;
+  const { payment } = await searchParams;
+  const notice = typeof payment === "string" ? NOTICES[payment] : undefined;
   if (!canBuy(vendor)) return <FreeTries left={vendor.credit_balance} />;
   const payments = await vendorPayments(vendor.id);
 
@@ -55,8 +73,11 @@ export default async function CreditsPage({ searchParams }: PageProps<"/dashboar
       <p className="mt-3 max-w-[60ch] text-[15.5px] text-ink-2">One credit makes one live 3D listing. Pay once per listing, with no monthly fee.</p>
 
       <div className="mt-6 grid gap-2.5">
-        {paid && <p className="rounded-[var(--r)] bg-ok-soft px-4 py-3 text-ok">Payment received. Your credits are added.</p>}
-        {failed && <p className="rounded-[var(--r)] bg-bad-soft px-4 py-3 text-bad">The payment didn’t go through. No money was taken.</p>}
+        {notice && (
+          <p className={`rounded-[var(--r)] px-4 py-3 ${notice.tone}`} role="status">
+            {notice.text}
+          </p>
+        )}
         {config.paymentsProvider === "dev" && (
           <p className="rounded-[var(--r)] bg-warn-soft px-4 py-3 text-[14.5px] text-warn">Test mode: buying adds credits straight away, with no payment.</p>
         )}
@@ -65,7 +86,7 @@ export default async function CreditsPage({ searchParams }: PageProps<"/dashboar
       <section className="stage-floor mt-4 grid gap-6 rounded-[var(--r-panel)] border border-line p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-8">
         <p className="flex items-baseline gap-3">
           <span className="figure text-[88px] text-brass">{credits}</span>
-          <span className="text-[17px] text-ink-2">{credits === 1 ? "credit left" : "credits left"}</span>
+          <span className="text-[17px] text-ink-2">{vendor.trial ? (credits === 1 ? "free try left" : "free tries left") : credits === 1 ? "credit left" : "credits left"}</span>
         </p>
         <div className="sm:border-l sm:border-line sm:pl-8">
           <p className="font-semibold">
@@ -87,7 +108,7 @@ export default async function CreditsPage({ searchParams }: PageProps<"/dashboar
       </section>
 
       <h2 className="mt-10 text-[19px] font-semibold">Buy credits</h2>
-      <p className="mt-1 text-[14.5px] text-ink-2">Sell one ₦45,000 handbag and you’ve covered 30 listings.</p>
+      <p className="mt-1 text-[14.5px] text-ink-2">Sell one ₦45,000 handbag and you’ve covered {Math.floor(45_000 / base)} listings.</p>
       <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
         {BUNDLES.map((b, i) => {
           const each = Math.round(b.priceNgn / b.credits);
@@ -137,7 +158,7 @@ export default async function CreditsPage({ searchParams }: PageProps<"/dashboar
                     <td className="py-2.5">{p.created_at.slice(0, 10)}</td>
                     <td className="py-2.5">{p.credits}</td>
                     <td className="py-2.5">{formatNaira(p.amount_ngn)}</td>
-                    <td className="py-2.5 capitalize">{p.status}</td>
+                    <td className="py-2.5 capitalize">{p.status === "successful" ? "Paid" : p.status === "pending" ? "Not confirmed" : p.status}</td>
                     <td className="py-2.5 font-mono text-[12.5px] text-ink-3">{p.reference}</td>
                   </tr>
                 ))}

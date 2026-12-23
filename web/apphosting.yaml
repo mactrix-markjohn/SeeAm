@@ -37,8 +37,11 @@ env:
     secret: seeam-firebase-web-key
   - variable: OWNER_EMAILS
     secret: seeam-owner-emails
+  # Prices: src/lib/payments.ts. Payments are confirmed on return and by the minute check.
   - variable: PAYMENTS_PROVIDER
-    value: dev
+    value: flutterwave
+  - variable: FLW_SECRET_KEY
+    secret: seeam-flw-secret-key
   - variable: DAILY_GENERATION_CAP
     value: "10"
   - variable: SESSION_SECRET

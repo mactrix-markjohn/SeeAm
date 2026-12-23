@@ -43,7 +43,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   if (vendor.credit_balance === 0)
     todo.push(
       vendor.trial
-        ? { key: "credits", title: "You’ve used your free tries", body: "Tell us what you think in the WhatsApp group.", href: "/dashboard/credits", action: "See how", img: null }
+        ? { key: "credits", title: "You’ve used your free tries", body: "Buy credits to make more 3D products.", href: "/dashboard/credits", action: "Buy credits", img: null }
         : { key: "credits", title: "You have no credits left", body: "Buy a credit to make your next 3D listing.", href: "/dashboard/credits", action: "Buy credits", img: null },
     );
 

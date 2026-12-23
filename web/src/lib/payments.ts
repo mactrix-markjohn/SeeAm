@@ -6,11 +6,11 @@ import { col, fdb, list, nowIso, type Vendor } from "./db";
 /** PB-3: proposed bundles (the PRD leaves final discounts open). */
 export const BUNDLES = [
   { credits: 1, priceNgn: config.pricePerCreditNgn },
-  { credits: 5, priceNgn: 7_000 },
-  { credits: 20, priceNgn: 26_000 },
+  { credits: 5, priceNgn: 9_300 },
+  { credits: 20, priceNgn: 34_700 },
 ];
 
-type PaymentRow = { id: string; vendor_id: string; reference: string; amount_ngn: number; credits: number; status: string };
+type PaymentRow = { id: string; vendor_id: string; reference: string; amount_ngn: number; credits: number; status: string; created_at: string };
 
 /** Without a real payment provider credits are free, so only local work and the owner may "buy" them. */
 export const canBuy = (v: Vendor) => config.paymentsProvider === "flutterwave" || process.env.NODE_ENV !== "production" || !!v.is_admin;
@@ -33,45 +33,76 @@ export async function startCheckout(vendor: Vendor, credits: number, origin = co
   if (config.paymentsProvider !== "flutterwave") {
     // Local development: mark paid immediately.
     await markPaid(reference, bundle.priceNgn);
-    return `/dashboard/credits?paid=${reference}`;
+    return "/dashboard/credits?payment=paid";
   }
 
-  const res = await fetch("https://api.flutterwave.com/v3/payments", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${config.flwSecretKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      tx_ref: reference,
-      amount: bundle.priceNgn,
-      currency: "NGN",
-      redirect_url: `${origin}/api/payments/flutterwave/callback`,
-      payment_options: "card,banktransfer,ussd",
-      customer: {
-        email: vendor.email || `${vendor.phone.replace("+", "")}@vendors.seeam.ng`,
-        phonenumber: vendor.phone,
-        name: vendor.business_name ?? vendor.phone,
-      },
-      customizations: { title: "SeeAm listing credits", description: `${bundle.credits} 3D listing credit(s)` },
-    }),
+  const body = await flw<{ link: string }>("/payments", {
+    tx_ref: reference,
+    amount: bundle.priceNgn,
+    currency: "NGN",
+    redirect_url: `${origin}/api/payments/flutterwave/callback`,
+    payment_options: "card,banktransfer,ussd",
+    customer: {
+      email: vendor.email || `${vendor.phone.replace("+", "")}@vendors.seeam.ng`,
+      phonenumber: vendor.whatsapp ?? vendor.phone,
+      name: vendor.business_name ?? "Seller",
+    },
+    customizations: { title: "SeeAm credits", description: `${bundle.credits} 3D ${bundle.credits === 1 ? "listing" : "listings"}` },
   });
-  const body = (await res.json()) as { status: string; data?: { link: string }; message?: string };
-  if (!res.ok || body.status !== "success" || !body.data?.link) {
-    throw new Error(body.message ?? "Could not start payment");
-  }
+  if (body.status !== "success" || !body.data?.link) throw new Error(body.message ?? "Could not start payment");
   return body.data.link;
 }
 
-/** Verify with Flutterwave's API, never trust the redirect or webhook body alone. */
-export async function verifyFlutterwave(transactionId: string): Promise<boolean> {
-  const res = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(transactionId)}/verify`, {
-    headers: { Authorization: `Bearer ${config.flwSecretKey}` },
+async function flw<T>(path: string, post?: unknown): Promise<{ status?: string; message?: string; data?: T | null }> {
+  const res = await fetch(`${config.flwApiUrl}${path}`, {
+    method: post ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${config.flwSecretKey}`, "Content-Type": "application/json" },
+    body: post ? JSON.stringify(post) : undefined,
+    signal: AbortSignal.timeout(20_000),
   });
-  const body = (await res.json()) as {
-    status: string;
-    data?: { status: string; tx_ref: string; amount: number; currency: string };
-  };
-  const d = body.data;
-  if (body.status !== "success" || !d || d.status !== "successful" || d.currency !== "NGN") return false;
-  return markPaid(d.tx_ref, d.amount);
+  return res.json();
+}
+
+export type PaymentResult = "paid" | "pending" | "failed";
+type FlwTx = { status: string; tx_ref: string; amount: number; currency: string };
+
+/** Only what Flutterwave's API says counts, never the redirect or webhook body. */
+async function settle(d: FlwTx | null | undefined): Promise<PaymentResult> {
+  if (!d) return "pending";
+  if (d.status === "failed") return "failed";
+  if (d.status !== "successful") return "pending";
+  if (d.currency !== "NGN") return "failed";
+  return (await markPaid(d.tx_ref, d.amount)) ? "paid" : "failed";
+}
+
+export async function verifyFlutterwave(transactionId: string): Promise<PaymentResult> {
+  return settle((await flw<FlwTx>(`/transactions/${encodeURIComponent(transactionId)}/verify`)).data);
+}
+
+const MINUTE = 60_000;
+
+/**
+ * Called every minute: asks Flutterwave about payments nobody came back from (page closed,
+ * slow bank transfer). Checks often for the first hour, then every 15 minutes for two days.
+ */
+export async function checkPendingPayments(now = Date.now()): Promise<number> {
+  if (config.paymentsProvider !== "flutterwave") return 0;
+  const pending = await list<PaymentRow>(col.payments().where("status", "==", "pending"));
+  const slowTurn = Math.floor(now / MINUTE) % 15 === 0;
+  let paid = 0;
+  for (const p of pending) {
+    const age = now - Date.parse(p.created_at);
+    if (age < MINUTE || (age > 60 * MINUTE && !slowTurn)) continue;
+    try {
+      const { data } = await flw<FlwTx>(`/transactions/verify_by_reference?tx_ref=${encodeURIComponent(p.reference)}`);
+      // A failed attempt can be retried on the same checkout, so only time closes a payment.
+      if (data?.tx_ref === p.reference && (await settle(data)) === "paid") paid++;
+      else if (age > 48 * 60 * MINUTE) await col.payments().doc(p.reference).update({ status: "expired" });
+    } catch (e) {
+      console.error("[payments] check failed", p.reference, (e as Error).message);
+    }
+  }
+  return paid;
 }
 
 /** Idempotent: credits are added once per payment reference. */
@@ -93,6 +124,6 @@ export async function markPaid(reference: string, amountPaid: number): Promise<b
 }
 
 export async function vendorPayments(vendorId: string) {
-  const rows = await list<PaymentRow & { created_at: string }>(col.payments().where("vendor_id", "==", vendorId));
+  const rows = await list<PaymentRow>(col.payments().where("vendor_id", "==", vendorId));
   return rows.sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 20);
 }

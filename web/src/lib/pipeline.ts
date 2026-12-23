@@ -111,7 +111,7 @@ export async function startGeneration(
     if (charge && balance < charge)
       throw new Error(
         vendor.trial
-          ? "You’ve used your free tries. Tell us in the WhatsApp group if you want more."
+          ? "You’ve used your free tries. Buy credits to make more."
           : "Not enough credits. Buy credits to generate.",
       );
     if (charge) await addCredits(vendor.id, -charge, reason, productId, t);

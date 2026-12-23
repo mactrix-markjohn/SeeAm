@@ -1,14 +1,12 @@
 import { redirect } from "next/navigation";
-import { verifyFlutterwave } from "@/lib/payments";
+import { verifyFlutterwave, type PaymentResult } from "@/lib/payments";
 
 /** Customer returns here after paying. Verify, then go back to the credits page. */
 export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const txId = url.searchParams.get("transaction_id");
-  const ref = url.searchParams.get("tx_ref") ?? "";
-  let ok = false;
-  if (txId && url.searchParams.get("status") !== "cancelled") {
-    ok = await verifyFlutterwave(txId).catch(() => false);
-  }
-  redirect(ok ? `/dashboard/credits?paid=${encodeURIComponent(ref)}` : "/dashboard/credits?failed=1");
+  const q = new URL(req.url).searchParams;
+  const txId = q.get("transaction_id");
+  if (!txId || q.get("status") === "cancelled") redirect("/dashboard/credits?payment=cancelled");
+  // If Flutterwave can't be reached, the minute check picks the payment up.
+  const result: PaymentResult = await verifyFlutterwave(txId).catch(() => "pending" as const);
+  redirect(`/dashboard/credits?payment=${result}`);
 }

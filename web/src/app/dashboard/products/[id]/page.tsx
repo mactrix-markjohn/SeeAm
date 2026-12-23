@@ -331,7 +331,7 @@ export default async function ProductPage({
                 />
               ) : (
                 <Link href="/dashboard/credits" className="btn-brass w-full">
-                  {vendor.trial ? "Ask for more tries" : "Buy credits"}
+                  Buy credits
                 </Link>
               )}
               <Link href={remakeHref} className="btn-out w-full">

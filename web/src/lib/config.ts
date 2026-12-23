@@ -43,8 +43,10 @@ export const config = {
   demoMode: env("DEMO_MODE") === "1",
   paymentsProvider: env("PAYMENTS_PROVIDER", "dev") as "dev" | "flutterwave",
   flwSecretKey: env("FLW_SECRET_KEY"),
+  /** Optional: payments are also checked every minute, so the webhook only makes it faster. */
   flwWebhookHash: env("FLW_WEBHOOK_HASH"),
-  pricePerCreditNgn: Number(env("PRICE_PER_CREDIT_NGN", "1500")),
+  flwApiUrl: (process.env.NODE_ENV !== "production" && env("FLW_API_URL")) || "https://api.flutterwave.com/v3",
+  pricePerCreditNgn: Number(env("PRICE_PER_CREDIT_NGN", "2000")),
 
   adminPhones: env("ADMIN_PHONES")
     .split(",")

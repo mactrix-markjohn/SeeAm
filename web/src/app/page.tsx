@@ -179,7 +179,7 @@ export default async function Home() {
                 </Link>
               </div>
               <ul className="rise mt-9 flex flex-wrap gap-x-6 gap-y-2.5 text-[15px] text-ink-2 [animation-delay:440ms]">
-                {["No app for your buyers", "Android and iPhone", "₦1,500 per listing"].map((t) => (
+                {["No app for your buyers", "Android and iPhone", `${formatNaira(BUNDLES[0].priceNgn)} per listing`].map((t) => (
                   <li key={t} className="flex gap-2">
                     <Check />
                     {t}
@@ -466,7 +466,7 @@ export default async function Home() {
             <div>
               <h2 className="cond text-[46px] sm:text-[64px]">Pay per listing. Nothing monthly.</h2>
               <p className="mt-8 flex items-baseline gap-3">
-                <span className="figure text-[96px] text-brass sm:text-[128px]">₦1,500</span>
+                <span className="figure text-[96px] text-brass sm:text-[128px]">{formatNaira(BUNDLES[0].priceNgn)}</span>
                 <span className="text-[18px] text-ink-2">per listing</span>
               </p>
               <p className="mt-2 max-w-[44ch] text-[16px] text-ink">Sell one ₦45,000 handbag and you’ve covered 30 listings.</p>
@@ -572,7 +572,7 @@ export default async function Home() {
                 See an example shop
               </Link>
             </div>
-            <p className="mt-4 text-[14.5px] text-ink-3">₦1,500 per listing. You check every model first, and the first remake is free.</p>
+            <p className="mt-4 text-[14.5px] text-ink-3">{formatNaira(BUNDLES[0].priceNgn)} per listing. You check every model first, and the first remake is free.</p>
 
             <figure className="mt-20">
               <div className="-mx-5 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">

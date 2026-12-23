@@ -107,7 +107,7 @@ Gets a WhatsApp message  ◄─────────────────�
 
 | Rule | Value |
 | --- | --- |
-| Price | ₦1,500 for 1 listing, ₦7,000 for 5, ₦26,000 for 20 |
+| Price | ₦2,000 for 1 listing, ₦9,300 for 5, ₦34,700 for 20 |
 | Photos per listing | 2 to 4; front is required |
 | Size | Width, depth and height required before generation; cm or inches |
 | Free remakes | 1 per listing; after that, 1 credit each |
@@ -194,7 +194,7 @@ Routes are written as they appear in the address bar. 65 screens in total: 30 bu
 
 | # | Screen | Route | Status | Purpose and contents | States to design |
 | --- | --- | --- | --- | --- | --- |
-| P1 | **Home (for sellers)** | `/` | Built | Headline, spotlit product with brass rule, how it works in 4 steps, ₦1,500 price panel, "Create a 3D listing", example shop | Logged in (shows dashboard link) |
+| P1 | **Home (for sellers)** | `/` | Built | Headline, spotlit product with brass rule, how it works in 4 steps, ₦2,000 price panel, "Create a 3D listing", example shop | Logged in (shows dashboard link) |
 | P2 | **Log in: phone number** | `/login` | Built | Phone field, "Send code", demo-shop button in test mode | Invalid number, too many attempts, SMS provider down |
 | P3 | **Log in: enter code** | `/login` (step 2) | Built | 6-digit code, autofill from SMS | Wrong code, expired code |
 | P4 | **Resend code** | part of P3 | MVP | Countdown, then "Send a new code" and "Change number" | |

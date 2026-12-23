@@ -397,7 +397,7 @@ export function NewProductForm({ credits, trial, initialCategory }: { credits: n
             {credits > 0
               ? `Uses 1 of your ${credits} ${trial ? (credits === 1 ? "free try" : "free tries") : credits === 1 ? "credit" : "credits"}. You check the model before buyers see it.`
               : trial
-                ? "You’ve used your free tries. You can still save this one."
+                ? "You’ve used your free tries. Save this one, then buy a credit to make it."
                 : "You have no credits. Buy one to make the 3D model."}
           </p>
         )}

@@ -30,7 +30,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
               </Link>
             </div>
           </div>
-          <DashNav admin={!!vendor.is_admin} trial={!!vendor.trial} />
+          <DashNav admin={!!vendor.is_admin} />
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl px-5 pt-6 pb-16 sm:px-6">{children}</main>

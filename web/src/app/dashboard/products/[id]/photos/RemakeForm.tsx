@@ -227,7 +227,7 @@ export function RemakeForm({
         <div>
           {short ? (
             <Link href="/dashboard/credits" className="btn-brass w-full">
-              {trial ? "You’ve used your free tries" : "Buy a credit to continue"}
+              Buy a credit to continue
             </Link>
           ) : (
             <button className="btn-brass w-full" onClick={submit} disabled={!!busy || uploading} aria-busy={!!busy}>
